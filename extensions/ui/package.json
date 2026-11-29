@@ -16,9 +16,9 @@
   "peerDependencies": { "mayura": "workspace:^", "react": ">=19 <20" },
   "peerDependenciesMeta": { "mayura": { "optional": true } },
   "devDependencies": {
-    "@tailwindcss/node": "4.3.3",
-    "@tailwindcss/oxide": "4.3.3",
-    "postcss": "8.5.28",
-    "tailwindcss": "4.3.3"
+    "@tailwindcss/node": "4.3.5",
+    "@tailwindcss/oxide": "4.3.5",
+    "postcss": "8.5.33",
+    "tailwindcss": "4.3.5"
   }
 }
