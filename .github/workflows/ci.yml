@@ -244,6 +244,19 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: node scripts/ci-step.mjs -- pnpm typecheck
+      - name: Pin the disposable MySQL server public key
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        shell: bash
+        run: |
+          # Read from the runner-owned container, never from an unauthenticated database connection.
+          docker exec "$MYSQL_CONTAINER" cat /var/lib/mysql/public_key.pem | node -e '
+            const key = require("node:fs").readFileSync(0, "utf8");
+            if (require("node:crypto").createPublicKey(key).asymmetricKeyType !== "rsa") throw Error("Expected a MySQL RSA key");
+            const url = new URL(process.env.MAYURA_TEST_MYSQL_URL);
+            url.searchParams.set("serverPublicKey", key);
+            console.log("MAYURA_TEST_MYSQL_URL=" + url.href);
+          ' >> "$GITHUB_ENV"
       # A single-node MongoDB replica set (transactions need one) for @mayurajs/storage-mongodb. Service containers take no
       # command line, and MongoDB needs --replSet, so it is started here.
       - name: Start MongoDB replica set
