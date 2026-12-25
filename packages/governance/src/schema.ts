@@ -31,6 +31,7 @@ export const ref = z.string().regex(/^[a-f0-9]{64}$/);
 export const time = z.string().refine(t => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(t)
   && Number.isFinite(Date.parse(t)) && new Date(t).toISOString() === t);
 export const count = z.int().nonnegative();
+const disclosure = z.enum(['released','withheld']);
 const execution = z.enum(['not_started','succeeded','failed','unknown']);
 const outcome = z.enum(['succeeded','failed','blocked','cancelled','outcome_unknown']);
 export const lifecycle = z.enum([
@@ -69,12 +70,13 @@ export const eventSchema = z.discriminatedUnion('kind', [
     'afterExecution','onError','onCancel','onBlocked','onFinally']), sequence: count }),
   fact('approval','durable',{ call: ref, tool: ref, decision: z.enum(['approved','rejected','expired']) }),
   fact('run','durable',{ outcome }),
-  fact('receipt','durable',{ call: ref, tool: ref, execution, disclosure: z.enum(['released','withheld']) }),
+  fact('receipt','durable',{ call: ref, tool: ref, execution, disclosure }),
   fact('reconciliation','durable',{ effect: execution, evidence: ref, command: ref }),
   fact('runtime','durable',{ event: z.enum(['run.started','history.applied','model.started','model.completed',
     'tool.started','tool.completed','hook.started','hook.completed','step.started','step.completed',
     'delegate.started','delegate.completed','run.completed','output.delta','output.withheld','approval.requested',
-    'run.paused','run.resumed']), model: ref.nullable(), call: ref.nullable(), tool: ref.nullable(), outcome: outcome.nullable() }),
+    'run.paused','run.resumed']), model: ref.nullable(), call: ref.nullable(), tool: ref.nullable(), outcome: outcome.nullable(),
+    approvalDigest:ref.nullable(), execution:execution.nullable(), disclosure:disclosure.nullable() }),
   fact('gap','observation',{ reason: reasons, from: count.nullable(), to: count.nullable() }),
   fact('inventory','declaration',{ agent:ref, revision:ref, purpose:z.enum(['support','payments','operations','research','other']),
     team:ref.nullable(), environment:z.enum(['local','ci','staging','production']), deployment:ref,
@@ -111,6 +113,8 @@ export function checkFact(e:GovernanceEvent, b:z.infer<typeof bound>):void {
   check(e.source === b.source && e.id === eventId(e) && (e.kind === 'gap' || allowed[b.type].includes(e.kind)));
   if (e.kind !== 'receipt') check(e.run === b.run);
   else check(e.run);
+  if (!['authorization','approval','lifecycle','migration','test','deployment','reconciliation','inventory','model','policy'].includes(e.kind))
+    check(!e.subject);
   if (e.kind === 'inventory' || e.kind === 'policy' || e.kind === 'model') check(e.subject && e.occurred);
   if (e.kind === 'code') check(e.data.unknownCalls <= e.data.toolCalls && !e.occurred);
   if (e.kind === 'receipt' || e.kind === 'approval' || e.kind === 'run') {
@@ -127,6 +131,18 @@ export function checkFact(e:GovernanceEvent, b:z.infer<typeof bound>):void {
       && (d.event === 'lifecycle.step.dispatching') === !!d.call
       && (d.event.startsWith('lifecycle.run.') === !d.node));
   }
+  if (e.kind === 'runtime') {
+    const d = e.data;
+    const completed = d.event === 'tool.completed';
+    check(!!d.execution === !!d.disclosure && (!d.execution || completed));
+    check((completed || d.event === 'run.completed' || d.event === 'delegate.completed') === !!d.outcome);
+    check((d.event === 'approval.requested') === !!d.approvalDigest);
+    check((completed || d.event === 'tool.started' || d.event === 'approval.requested') === !!d.tool);
+    if (d.tool) check(d.call);
+    if (d.disclosure) check((d.disclosure === 'released') === (d.outcome === 'succeeded')
+      && (d.disclosure !== 'released' || d.execution === 'succeeded'));
+  }
+  if (e.kind === 'receipt' && e.data.disclosure === 'released') check(e.data.execution === 'succeeded');
   if (e.kind === 'delivery') check(e.occurred && e.data.start <= e.occurred);
   if (e.kind === 'migration' || e.kind === 'test' || e.kind === 'deployment' || e.kind === 'reconciliation') check(e.subject);
   if (e.kind === 'lifecycle') {
@@ -150,6 +166,8 @@ export function validate(input: unknown, subset = false): GovernanceSnapshot {
       && (!e.occurred || e.occurred <= s.asOf));
     checkFact(e,b);
     if (b.type === 'lifecycle' || b.type === 'run') {
+      if (e.kind === 'gap') check(e.data.from && e.data.to === e.position && e.occurred
+        && (b.type === 'run' ? e.data.reason === 'compaction' : e.data.reason === 'unsupported'));
       const previous = last.get(b.source) ?? 0;
       check(e.position && e.position > previous && e.position <= b.cursor);
       if (!subset) check(e.position === previous + 1 || (e.kind === 'gap' && e.data.from === previous + 1 && e.data.to === e.position));
@@ -161,7 +179,9 @@ export function validate(input: unknown, subset = false): GovernanceSnapshot {
   for (const b of s.sources) {
     check(['lifecycle','recording','run','relay','code'].includes(b.type) === !!b.run);
     if (b.type !== 'lifecycle') check(!b.definition && !b.version);
-    if (b.type !== 'lifecycle' && b.type !== 'run') check(b.highWater === null);
+    if (b.type !== 'lifecycle' && b.type !== 'run') check(b.highWater === null && b.cursor === 0);
+    if (b.type === 'lifecycle' && b.highWater !== null) check(b.definition);
+    check(b.count <= 6000 && (!b.version || b.definition));
     check((b.start === null || b.start <= (b.end ?? s.asOf)) && (!b.end || b.end <= s.asOf)
       && (b.highWater === null || b.cursor <= b.highWater)
       && (subset ? (totals.get(b.source) ?? 0) <= b.count : (totals.get(b.source) ?? 0) === b.count)

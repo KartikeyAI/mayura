@@ -58,6 +58,16 @@ export interface GovernanceRecorder {
   declare(instance:string,id:string,at:string,entry:Pick<Declared,'kind'|'data'>,signal?:AbortSignal):Promise<void>;
   loss(instance:string,id:string,reason:'observer_loss'|'unavailable'|'unobserved'|'reset',signal?:AbortSignal):Promise<void>;
 }
+// Read the minimum trusted header. Operational snapshots and outcomes can be large and sensitive.
+// Never walk the payload or invoke an accessor just to establish a high-water mark.
+function field<T extends object,K extends keyof T>(object:T,key:K):T[K] {
+  check(object && typeof object === 'object' && (Array.isArray(object)
+    ? Object.getPrototypeOf(object) === Array.prototype : [Object.prototype,null].includes(Object.getPrototypeOf(object))));
+  const descriptor = Object.getOwnPropertyDescriptor(object,key);
+  check(descriptor?.enumerable && 'value' in descriptor);
+  return descriptor.value;
+}
+
 const denied = (): never => { throw new MayuraError('PERMISSION_DENIED','Governance authority required.'); };
 /** Scope, source population and authority are fixed at construction. Never expose the recorder to model code. */
 export function createGovernanceRecorder(options:GovernanceOptions): GovernanceRecorder {
@@ -70,7 +80,7 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
   const clock = () => parse(time,now());
   const token:Reference = (domain,value) => {
     if (typeof value === 'string') parse(name,value);
-    else check(Array.isArray(value) || (domain === 'scope' && value === scope));
+    else check((domain === 'event' && Array.isArray(value)) || (domain === 'scope' && value === scope));
     try { return parse(ref,pseudonymize(canonical([1,scope,version,domain,value]))); }
     catch { throw new MayuraError('INVALID_CONFIG','Invalid governance reference.'); }
   };
@@ -136,17 +146,19 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
     if (spec.type === 'lifecycle') {
       const row = await lifecycleStore?.read(workflowScope,id);
       if (row) {
-        check(row.scope === workflowScope && row.id === id && row.state.format === 5 && row.state.definition === row.definitionHash);
+        const state = field(row,'state'), digest = parse(ref,field(row,'definitionHash'));
+        check(field(row,'scope') === workflowScope && field(row,'id') === id && field(state,'format') === 5
+          && field(state,'definition') === digest);
         // Lifecycle v5 writes exactly one event per version, including creation and migration.
-        highWater = row.version;
-        definition = token('definition',parse(ref,row.definitionHash));
-        const match = spec.definitions?.filter(d=>d.digest === row.definitionHash) ?? [];
+        highWater = field(row,'version');
+        definition = token('definition',digest);
+        const match = spec.definitions?.filter(d=>d.digest === digest) ?? [];
         check(match.length <= 1);
         if (match.length) version = token('version',match[0]!.version);
       }
     } else {
       const view = await runs?.read(address);
-      if (view) { check(view.runId === id); highWater = view.lastSequence; }
+      if (view) { check(field(view,'runId') === id); highWater = field(view,'lastSequence'); }
     }
     if (highWater === undefined) {
       await log.commit([],signal,{end,highWater:b.highWater,issues:['missing_history']});
@@ -161,16 +173,18 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
       if (after < highWater) {
         if (spec.type === 'lifecycle') {
           const rows = await lifecycleStore!.events(workflowScope,id,after);
-          check(rows.length <= 1000);
-          for (const row of rows) {
+          check(Array.isArray(rows) && rows.length <= 1000);
+          for (let index=0;index<rows.length;index++) {
+            const row = field(rows,index);
             const e = p.workflow(row);
             if (e.position! > highWater) break;
             page.push(e);
           }
         } else {
           const rows = await runs!.events({...address,after,limit:1000});
-          check(rows.length <= 1000);
-          for (const row of rows) {
+          check(Array.isArray(rows) && rows.length <= 1000);
+          for (let index=0;index<rows.length;index++) {
+            const row = field(rows,index);
             const e = p.runtime(row,id);
             if (e.position! > highWater) break;
             page.push(e);
@@ -202,7 +216,7 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
       events.push(...batch);
       if (b.type === 'authorization') {
         const windows = batch.filter(e=>e.kind === 'delivery');
-        if (windows.length) b.end = windows.at(-1)!.occurred;
+        for (const window of windows) if (window.occurred && (!b.end || window.occurred > b.end)) b.end = window.occurred;
       }
       sources.push(b);
     }

@@ -92,7 +92,8 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
     else if (b.cursor < b.highWater) gap(b.source,'truncated',b.cursor+1,b.highWater);
     if (b.type === 'authorization') {
       let next = start;
-      for (const e of selected.filter(e=>e.source === b.source && e.kind === 'delivery')) {
+      for (const e of selected.filter(e=>e.source === b.source && e.kind === 'delivery')
+        .sort((a,b)=>compare(a.occurred!,b.occurred!))) {
         if (e.kind !== 'delivery' || !e.occurred) continue;
         if (e.data.start > next) gap(b.source,'unobserved');
         if (e.occurred > next) next = e.occurred;
@@ -112,6 +113,8 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
     else events.push(e);
     if (e.kind === 'gap') gap(e.source,e.data.reason,e.data.from,e.data.to);
     if (e.kind === 'lifecycle' && e.data.event === 'lifecycle.step.completed' && !e.data.outcome)
+      gap(e.source,'missing_outcome',e.position,e.position);
+    if (e.kind === 'runtime' && e.data.event === 'tool.completed' && !e.data.execution)
       gap(e.source,'missing_outcome',e.position,e.position);
     if (e.kind === 'approval' && e.data.decision !== 'expired' && !e.subject) gap(e.source,'missing_identity');
   }
@@ -156,16 +159,16 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
       if (candidates.filter(p=>p.occurred! <= e.occurred! && (!p.data.until || p.data.until > e.occurred!)).length !== 1)
         gap(e.source,'unknown_policy');
     }
-    if (e.kind === 'runtime' && e.data.event === 'model.completed') {
+    if (e.kind === 'runtime' && (e.data.event === 'model.completed' || e.data.event === 'model.started')) {
       uses.push(e);
-      gap(e.source,'unknown_version',e.position,e.position);
+      if (e.data.event === 'model.completed') gap(e.source,'unknown_version',e.position,e.position);
     }
   }
   const inventoryStatus = declarations.length ? 'supplied':'unavailable';
   const policyStatus = policies.length ? 'supplied':'unavailable';
   const tests = events.filter(e=>e.kind === 'test');
   const counts = {events:events.length,gaps:issues.length,undated:undated.length,tests:tests.length,
-    exceptions:events.filter(isException).length, withheld:events.filter(e=>e.kind === 'receipt' && e.data.disclosure === 'withheld').length,
+    exceptions:events.filter(isException).length, withheld:events.filter(e=>'disclosure' in e.data && e.data.disclosure === 'withheld').length,
     unknown:events.filter(e=>('outcome' in e.data && e.data.outcome === 'outcome_unknown') ||
       ('execution' in e.data && e.data.execution === 'unknown')).length};
   const coverage = issues.length ? 'partial' : 'no_known_gaps_in_declared_scope';
@@ -181,7 +184,7 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
       '# Governance review', '', 'Scope '+s.scope+' for '+period+' as of '+s.asOf+'.',
       'Coverage '+coverage+'. Only registered sources are represented.',
       counts.events+' dated facts, '+counts.gaps+' gaps, '+counts.undated+' undated facts.',
-      counts.exceptions+' exception or reconciliation facts, '+counts.unknown+' unknown outcomes, '+counts.withheld+' withheld results.',
+      'Exception or reconciliation facts '+counts.exceptions+'. Unknown outcome facts '+counts.unknown+'. Withheld result facts '+counts.withheld+'.',
       ...[...new Set(events.map(e=>e.kind))].sort().map(k=>'- '+k+' '+events.filter(e=>e.kind===k).length),
       '', ...undated.length ? ['Undated facts include '+undated.filter(e=>e.kind==='receipt' && e.data.disclosure==='withheld').length+' withheld receipts. See gaps.json.'] : [],
       'Review gaps.json and controls.json. Check policy, approvals, actual effects, retention and applicability independently.',

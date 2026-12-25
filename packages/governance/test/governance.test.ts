@@ -6,7 +6,8 @@ import { buildEvidenceBundle, createGovernanceRecorder, verifyEvidenceBundle, ty
 import type { AggregateStore, StoredEvent } from 'mayura/storage-contracts';
 import { sha256Hex } from 'mayura/core/host';
 import { workflowHashMaterial } from 'mayura/storage-contracts';
-import type { AuthorizationAuditEvent } from 'mayura/core';
+import { createWorkflowHookRelay } from 'mayura/workflows';
+import { createAuthorizer, type AuthorizationAuditEvent, type RunEvent } from 'mayura/core';
 
 const start = '2026-10-01T00:00:00.000Z', end = '2027-01-01T00:00:00.000Z';
 const period = {framework:'iso-42001',period:'2026-Q4'} as const;
@@ -203,4 +204,92 @@ it('scans every governance write for unsafe fields and distinguishes an empty st
   const manifest = JSON.parse(frozen['manifest.json']);
   manifest.files['summary.md'] = {bytes:Buffer.byteLength(altered),sha256:sha256Hex(altered)};
   expect(verifyEvidenceBundle({...frozen,'summary.md':altered,'manifest.json':JSON.stringify(manifest)+'\n'})).toEqual({status:'invalid',valid:false});
+}));
+
+it('captures real authorization failures at the precision of the core audit contract',()=>local(async store=>{
+  const capture = createGovernanceRecorder({...config(store,[auth]),now:()=>new Date().toISOString()});
+  const policy = createAuthorizer({
+    permissions:{allow:['authz:evaluate','authz:audit']},limits:{timeoutMs:20},
+    audit:{sink:capture.auditSink('audit'),timeoutMs:10000},
+    policy:{version:'v1',authorize:({action},{signal})=>{
+      if (action === 'read') throw Error('SECRET');
+      return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('SECRET')),{once:true}));
+    }}
+  });
+  try {
+    const resource = {kind:'tool' as const,id:'demo',scope};
+    await policy.authorize(scope,'read',resource);
+    await policy.authorize(scope,'execute',resource);
+    await policy.authorize(scope,'list',resource,{signal:AbortSignal.abort()});
+    await policy.authorize(scope,'',resource);
+    await policy.flushAudit();
+    // Null requests have no trustworthy scope. Count the failed delivery without inventing a denial.
+    expect(policy.auditSnapshot()).toMatchObject({produced:4,failed:1,delivered:3});
+    const facts = await capture.inspect();
+    expect(facts.filter(e=>e.kind==='authorization').map(e=>e.data.reason).sort())
+      .toEqual(['cancelled','unavailable','unavailable']);
+    expect(JSON.stringify(facts)).not.toContain('SECRET');
+  } finally { policy.close(); }
+}));
+
+it('deduplicates real retries by hook stage while leaving the lifecycle log separate',()=>local(async store=>{
+  const capture = createGovernanceRecorder(config(store,[{instance:'hooks',type:'relay',runId:'refund',start}]));
+  let crash = true;
+  const relay = createWorkflowHookRelay({store,scope,relayId:'history',source:{events:async (_id,after)=>after ? [] :
+    [{...fixture(1),type:'lifecycle.run.completed',data:{status:'succeeded'}}]},hooks:{
+    afterExecution:event=>capture.relay('hooks',event),
+    onFinally:async event=>{
+      await capture.relay('hooks',event);
+      if (crash) { crash = false; throw Error('SECRET'); }
+    }
+  }});
+  expect((await relay.deliver('refund')).failure?.stage).toBe('onFinally');
+  expect((await relay.deliver('refund')).sequence).toBe(1);
+  const facts = await capture.inspect();
+  expect(facts.filter(e=>e.kind==='relay').map(e=>e.data.stage)).toEqual(['afterExecution','onFinally']);
+  expect(facts.every(e=>e.provenance==='observation')).toBe(true);
+}));
+
+it('retains runtime tool status separately from execution, disclosure and approval',()=>local(async store=>{
+  const runId = 'run1';
+  const rows: RunEvent[] = [];
+  const append = (type:RunEvent['type'],metadata:RunEvent['metadata'])=>{
+    rows.push({runId,sequence:rows.length+1,timestamp:start,type,metadata});
+  };
+  const ids = {toolId:'SECRET',callId:'request'};
+  append('approval.requested',{...ids,digest:definition,expiresAtMs:1234});
+  append('approval.resolved',{...ids,decision:'approved',actorId:'SECRET'});
+  append('tool.completed',{...ids,status:'blocked',execution:'succeeded',disclosure:'withheld'});
+  append('tool.completed',{...ids,callId:'two',status:'failed',execution:'failed',disclosure:'withheld'});
+  append('tool.completed',{...ids,callId:'three',status:'blocked',execution:'not_started',disclosure:'withheld'});
+  append('tool.completed',{...ids,callId:'four',status:'succeeded',execution:'succeeded',disclosure:'released'});
+  append('tool.completed',{...ids,callId:'legacy',status:'succeeded'});
+  append('approval.resolved',{...ids,callId:'expired',decision:'expired'});
+  append('run.completed',{status:'outcome_unknown'});
+  const runs = {read:async()=>({runId,lastSequence:rows.length,agentId:'fixture',replicaId:'local',cancelRequested:false,
+    leaseExpiresAtMs:1,status:'outcome_unknown' as const,snapshot:{}}),events:async()=>rows};
+  const c = createGovernanceRecorder({...config(store,[{instance:'run',type:'run',runId,start}]),runs});
+  await c.collect();
+  const s = await c.snapshot();
+  expect(s.events[0]?.data).toMatchObject({approvalDigest:expect.stringMatching(/^[a-f0-9]{64}$/)});
+  expect(s.events[2]?.data).toMatchObject({outcome:'blocked',execution:'succeeded',disclosure:'withheld'});
+  expect(s.events.filter(e=>e.kind==='approval').map(e=>e.data.decision)).toEqual(['approved','expired']);
+  const files = buildEvidenceBundle(s,period);
+  expect(JSON.parse(files['manifest.json']).counts).toMatchObject({withheld:3,unknown:1});
+  expect(files['gaps.json']).toContain('missing_outcome');
+  expect(verifyEvidenceBundle(files)).toMatchObject({status:'partial',events:9});
+  expect(JSON.stringify(files)).not.toContain('SECRET');
+}));
+
+it('never invokes an accessor while freezing source headers or reading projected pages',()=>local(async store=>{
+  let reads = 0;
+  const header = {...identity,version:1,idempotencyKey:'one',definitionHash:definition,state};
+  const rows = [fixture(1)];
+  Object.defineProperty(rows,'0',{get(){reads++;return fixture(1);}});
+  for (const row of [header,{...header,get state(){reads++;return state;}}]) {
+    const r = createGovernanceRecorder({...config(store),lifecycleStore:{read:async()=>row,events:async()=>rows}});
+    await expect(r.collect()).rejects.toThrow('Governance operation failed');
+    expect(await r.inspect()).toEqual([]);
+  }
+  expect(reads).toBe(0);
 }));

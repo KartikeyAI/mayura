@@ -38,14 +38,18 @@ export function projector(scope: Scope, token: Reference, source: string, run: s
     if (row.runId === expected && row.type === 'run.completed' && row.metadata.status === 'outcome_unknown'
       && Object.keys(row.metadata).length === 1)
       return emit(row.sequence,row.timestamp,row.sequence,'runtime','durable',
-        {event:row.type,model:null,call:null,tool:null,outcome:'outcome_unknown'});
+        {event:row.type,model:null,call:null,tool:null,outcome:'outcome_unknown',
+          approvalDigest:null,execution:null,disclosure:null});
     const e = snapshotRunEventMetadata(row,expected);
     const { sequence:n, timestamp:at, metadata:m } = e;
     if (e.type === 'events.gap') return emit(n,at,n,'gap','observation',{reason:'compaction',from:m.from,to:m.to});
     if (e.type === 'approval.resolved') return emit(n,at,n,'approval','durable',{
       call:token('call',m.callId),tool:token('tool',m.toolId),decision:m.decision },m.actorId);
     return emit(n,at,n,'runtime','durable',{ event:e.type, model:opt('model',m.modelId),
-      call:opt('call',m.callId), tool:opt('tool',m.toolId), outcome:e.type === 'run.completed' ? m.status : null });
+      call:opt('call',m.callId), tool:opt('tool',m.toolId),
+      outcome:['tool.completed','delegate.completed','run.completed'].includes(e.type) ? m.status : null,
+      approvalDigest:e.type === 'approval.requested' ? token('approval',m.digest) : null,
+      execution:m.execution ?? null,disclosure:m.disclosure ?? null });
   }
   function audit(input: AuthorizationAuditEvent) {
     const { request:r, decision:d, timestamp, id } = snapshotAuthorizationAuditEvent(input);
@@ -63,8 +67,14 @@ export function projector(scope: Scope, token: Reference, source: string, run: s
     const out: GovernanceEvent[] = [];
     if (r.reconciliation) {
       const c = r.reconciliation;
+      // Server reconciliation closes a claimed turn with an unknown outcome. Its operator
+      // receipt cannot replace the original execution or carry a new transcript.
+      check(r.outcome.status === 'outcome_unknown' && !r.outcome.receipt && !r.outcome.evidence?.length
+        && !r.approvals.length && Array.isArray(r.messages) && !r.messages.length);
       check(c.format === 1 && c.workerStopped === true && c.actorId && typeof c.reconciledAtMs === 'number'
-        && Number.isSafeInteger(c.reconciledAtMs) && Math.abs(c.reconciledAtMs) <= 8.64e15);
+        && Number.isSafeInteger(c.reconciledAtMs) && c.reconciledAtMs >= 0 && c.reconciledAtMs <= 8.64e15
+        && typeof c.expectedVersion === 'number' && Number.isSafeInteger(c.expectedVersion) && c.expectedVersion > 0
+        && typeof c.expectedHolderId === 'string' && c.expectedHolderId.length > 0 && ref.safeParse(c.reviewDigest).success);
       out.push(emit(['reconciliation',c.commandId],new Date(c.reconciledAtMs).toISOString(),null,
         'reconciliation','durable',{ effect:c.effect, command:token('command',c.commandId),
           evidence:token('investigation',c.evidenceRef) },c.actorId));

@@ -23,15 +23,21 @@ const pseudonymize = input=>createHmac('sha256',secret).update(input).digest('he
 const fakeClock = Date.now();
 const start = new Date(fakeClock).toISOString();
 const period = start.slice(0,4)+'-Q'+(1+Math.floor((Number(start.slice(5,7))-1)/3));
-const sources = [{type:'authorization',instance:'refund-policy',start}];
-const allow = ['governance:capture','authz:audit','governance:read','governance:export'];
-const options = store => ({scope,authority:{scope,actorId:'SENTINEL-exporter',allow},sources,store,
+const sources = [{type:'authorization',instance:'refund-policy',start},{type:'registry',instance:'registry',start}];
+// These are separate, trusted host sessions. No grants are read from the request or CLI.
+const capture = {scope,actorId:'SENTINEL-collector',allow:['governance:capture','authz:audit']};
+const exporter = {scope,actorId:'SENTINEL-exporter',allow:['governance:read','governance:export']};
+const options = (store,authority=capture) => ({scope,authority,sources,store,
   lifecycleStore:store,runs:createAggregateRunRecords(store,{maxEvents:16}),pseudonymize,keyVersion:'demo'});
 let store = createSqliteStore({filename});
 let payments = 0;
 try {
   await store.initialize();
   const collector = createGovernanceRecorder(options(store));
+  await collector.context('registry','policy-v1',start,{
+    kind:'policy',policy:'refund',change:'demo-introduction',source:'fixture',version:'refund-v1',
+    approval:null,artifactDigest:null,until:null
+  });
   const auth = createAuthorizer({
     policy:{version:'refund-v1',authorize:({action})=>action === 'delete'
       ? {effect:'deny',reason:'explicit_deny',policyVersion:'refund-v1',ruleId:'no-delete'}
@@ -90,6 +96,10 @@ try {
     effects:'write',capabilities:[],approval:'required',execute:()=>assert.fail('Rejected call executed')});
   const runtime = createRuntime({profile:'ephemeral',permissions:{allow:['model:'+model.id,'tool:review','effect:write']}});
   const agent = defineAgent({id:'fixture',version:'1',instructions:'Review.',input:z.string(),output:z.string(),tools:[tool],model});
+  await collector.context('registry','fixture-v1',start,{
+    kind:'inventory',agent:'fixture',revision:'1',purpose:'payments',team:'demo-team',environment:'local',
+    deployment:'demo',tools:['review'],provider:'local',model:model.id,modelVersion:null,policies:[],state:'active'
+  });
   const run = runtime.submit(agent,{scope,input:'SENTINEL'});
   const rows = [];
   for await (const row of run.observe()) {
@@ -134,7 +144,10 @@ try {
   }
   const writer = createGovernanceRecorder(options(store));
   for (const record of recordings) await writer.recording(record.runId,record,new Date().toISOString());
-  await writer.recording('uncertain',{...recordings[1],reconciliation:{format:1,workerStopped:true,actorId:'SENTINEL-investigator',
+  await writer.recording('uncertain',{...recordings[1],
+    outcome:{status:'outcome_unknown',error:{code:'OUTCOME_UNKNOWN',message:'SENTINEL'}},
+    reconciliation:{format:1,workerStopped:true,actorId:'SENTINEL-investigator',
+    expectedVersion:1,expectedHolderId:'SENTINEL-worker',reviewDigest:'f'.repeat(64),
     effect:'failed',commandId:'close',evidenceRef:'investigation',reconciledAtMs:Date.now()}},null);
   let writes = 0;
   const broken = {...store,update:async command=>{
@@ -148,12 +161,13 @@ try {
   await store.initialize();
   const recovered = createGovernanceRecorder(options(store));
   await recovered.collect();
-  const first = await recovered.inspect();
+  const reader = createGovernanceRecorder(options(store,exporter));
+  const first = await reader.inspect();
   await recovered.collect();
   await recovered.collect();
-  assert.deepEqual(await recovered.inspect(),first);
+  assert.deepEqual(await reader.inspect(),first);
   assert.equal(new Set(first.map(e=>e.id)).size,first.length);
-  const snapshot = await recovered.snapshot();
+  const snapshot = await reader.snapshot();
   const bundle = buildEvidenceBundle(snapshot,{framework:'iso-42001',period});
   assert.equal(verifyEvidenceBundle(bundle).status,'partial');
   assert.equal(verifyEvidenceBundle({...bundle,'summary.md':'changed'}).valid,false);
@@ -166,6 +180,14 @@ try {
   const approved = snapshot.sources.find(b=>b.definition && b.run === first.find(e=>e.kind==='migration').run);
   const history = first.filter(e=>e.source===approved.source).map(e=>({position:e.position,
     event:e.data.event ?? e.kind,reviewer:e.subject,outcome:e.data.outcome,execution:e.data.execution}));
-  console.log(JSON.stringify({period,payments,history,authorizations:first.filter(e=>e.kind==='authorization').length,
+  const decisions = first.filter(e=>e.kind==='authorization');
+  const authorizationHistory = decisions.map(({occurred,data})=>({
+    occurred,operation:data.operation,resource:data.resourceKind,effect:data.effect,reason:data.reason,
+    policyVersion:data.policyVersion,rule:data.rule
+  }));
+  assert.ok(authorizationHistory.some(row=>row.effect==='allow'));
+  assert.ok(authorizationHistory.some(row=>row.effect==='deny'));
+  console.log(JSON.stringify({period,payments,history,source:approved.source,
+    authorizations:decisions.length,authorizationHistory,
     coverage:'partial',replayPayments:0},null,2));
 } finally { await store.close(); }
