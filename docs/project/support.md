@@ -88,7 +88,8 @@ Install those versions. npm reports a peer dependency conflict if you install a 
   [github.com/mayurajs/mayura/issues](https://github.com/mayurajs/mayura/issues).
 
 Support is community support on a best-effort basis, with no response-time commitment. Fixes land in the latest 1.x
-release, so upgrade to it before reporting a problem; see [Support window](versioning.md#support-window).
+release. See [Support window](versioning.md#support-window). Report suspected vulnerabilities
+[privately](security.md#reporting-a-vulnerability) even if you cannot upgrade.
 
 ## Reporting a bug
 

@@ -8,7 +8,8 @@ details.
 ## Which versions are supported
 
 - The **latest 1.x release** receives features, fixes and security fixes. Fixes are not backported to earlier 1.x
-  releases, so upgrade to the latest one before reporting a problem.
+  releases. Upgrade to the latest release when possible. Report suspected security issues privately even
+  if you cannot upgrade.
 - The **previous major version** receives security fixes for 12 months after the next major's first release.
 - **Node.js 22 and 24** are supported while each is in active or maintenance LTS. Bun, Deno, Cloudflare Workers and
   Vercel Edge are supported for every entry point that is not Node-only.
