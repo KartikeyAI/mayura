@@ -4,6 +4,9 @@ All notable changes to Mayura are recorded here. The format follows Keep a Chang
 
 ## [Unreleased]
 
+- Pin the Node base images in the Hono, Next.js, Nuxt, React Router, SvelteKit and TanStack Start Dockerfiles
+  by multi-platform digest. Newly generated projects keep the same Node versions.
+
 ## [1.5.0] - 2026-12-25
 
 - Update repository links, CLI project guides, npm metadata and release checks for [mayurajs/mayura](https://github.com/mayurajs/mayura).
