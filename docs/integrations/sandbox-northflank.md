@@ -12,12 +12,27 @@ area: "sandboxes"
 makes each sandbox a deployment service in one of your projects and plugs them into
 [`mayura/sandbox`](../guides/sandboxes.md), so agents get them through the same `createSandboxes` pool, limits and
 tools as the built-in Docker sandboxes. It uses Northflank's JavaScript client, `@northflank/js-client` (pinned at
-0.11.0 and installed with the package), and Node streams, so it runs on Node only.
+0.13.0 and installed with the package), and Node streams, so it runs on Node only.
 
 **Northflank services reach the internet**, and this provider has no way to stop them, so it only makes sandboxes with
 the network `'all'`.
 
 ## Install
+
+The tested installation pins `tar` to `8.2.0` under `@northflank/js-client@0.13.0`. This is a workspace
+override. npm does not inherit it from an installed extension. Before installation, merge this setting into
+your application's root `package.json`, regenerate the lockfile and check the resolved tree with `npm ls tar`.
+
+```json
+{
+  "overrides": {
+    "@northflank/js-client@0.13.0": { "tar": "8.2.0" }
+  }
+}
+```
+
+The SDK's declared range still selects tar 7 by default. Avoid production use with that resolution.
+Mayura uses service deployment and command streams and does not use the SDK's archive utilities.
 
 ```bash
 npm install mayura @mayurajs/sandbox-northflank
