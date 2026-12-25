@@ -129,6 +129,10 @@
       "types": "./dist/files.d.ts",
       "import": "./dist/files.js"
     },
+    "./governance": {
+      "types": "./dist/governance.d.ts",
+      "import": "./dist/governance.js"
+    },
     "./guardrails": {
       "types": "./dist/guardrails.d.ts",
       "import": "./dist/guardrails.js"
@@ -328,6 +332,7 @@
     "@mayura/core": "workspace:*",
     "@mayura/exporter-otlp": "workspace:*",
     "@mayura/files": "workspace:*",
+    "@mayura/governance": "workspace:*",
     "@mayura/guardrails": "workspace:*",
     "@mayura/helpers": "workspace:*",
     "@mayura/keys": "workspace:*",

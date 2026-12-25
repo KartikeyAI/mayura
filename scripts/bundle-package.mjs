@@ -152,6 +152,19 @@ export async function bundle(output) {
     for (const entry of await readdir(folder, { withFileTypes: true })) {
       const path = join(folder, entry.name);
       if (entry.isDirectory()) { if (!['starters', 'templates', 'src'].includes(entry.name) || !path.includes(`${sep}lib${sep}cli${sep}`)) await walk(path); continue; }
+      // The CLI and governance ship navigable sources. Avoid a second copy inside each
+      // JavaScript map, but only when the exact mapped source is in the tarball.
+      if (entry.name.endsWith('.js.map') && ['cli','governance'].some(name => path.startsWith(join(output,'lib',name,'dist') + sep))) {
+        const map = JSON.parse(await readFile(path,'utf8'));
+        if (!map.sourceRoot && map.sources?.length === 1 && map.sourcesContent?.length === 1) {
+          const source = resolve(folder,map.sources[0]);
+          if (['cli','governance'].some(name => source.startsWith(join(output,'lib',name,'src') + sep)) &&
+            existsSync(source) && await readFile(source,'utf8') === map.sourcesContent[0]) {
+            delete map.sourcesContent;
+            await writeFile(path,JSON.stringify(map));
+          }
+        }
+      }
       if (!/\.(?:js|d\.ts)$/u.test(entry.name) || !path.includes(`${sep}dist${sep}`)) continue;
       const text = await readFile(path, 'utf8'); const next = rewrite(path, text);
       if (next !== text) { await writeFile(path, next); rewritten += 1; }

@@ -1,5 +1,6 @@
 import { fork } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createGovernanceRecorder } from 'mayura/governance';
+import { createHmac, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -86,6 +87,16 @@ describe('durable Code Mode workflow bridge', () => {
         usage: { toolCalls: 1, unknownCalls: 0, knownCostMicros: 3, unknownCostMicros: 0, maximumCostMicros: 6 },
         evidence: [{ runId: submitted.id, receipt: { toolId: 'external.write', execution: 'succeeded', disclosure: 'released' } }],
       });
+      const collector = createGovernanceRecorder({ store:secondStore,codeStore:secondStore,codeAudit:createDurableCodeAudit,
+        scope:policy.scope,authority:{scope:policy.scope,actorId:'operator',allow:['governance:capture','governance:read','governance:export']},
+        sources:['execute','missing'].map(phaseId=>({type:'code',instance:phaseId,runId:submitted.id,phaseId,start:null})),
+        keyVersion:'synthetic',pseudonymize:value=>createHmac('sha256','fixture').update(value).digest('hex') });
+      await collector.collect(); await collector.collect();
+      const evidence = await collector.snapshot();
+      expect(evidence.events.map(e=>e.kind)).toEqual(['code','receipt']);
+      expect(evidence.sources.some(b=>b.issues.includes('missing_phase'))).toBe(true);
+      expect(JSON.stringify(evidence)).not.toMatch(/external.write|async \(input|alice/);
+      expect(executions).toBe(1);
       await second.close(); await secondStore.close();
     } finally { await rm(directory, { recursive: true, force: true }); }
   });

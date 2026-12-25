@@ -322,3 +322,5 @@ run events; authorization may happen before a run exists. `createOpenTelemetryAu
 `mayura/exporter-otlp/opentelemetry` connects those receipts to your existing tracer and meter. It records fixed-name
 spans and metrics with closed metric labels, omitting identifiers from spans by default. See
 [OpenTelemetry authorization](authorization.md#opentelemetry-authorization) for configuration and lifecycle.
+
+See [Enterprise governance](enterprise-governance.md) for scope-bound evidence collection and offline verification.

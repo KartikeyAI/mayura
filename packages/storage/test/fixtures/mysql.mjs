@@ -1,5 +1,6 @@
 // MySQL for the crash-test subprocesses: the public store, or a raw MySQL-dialect backend over one transaction that a
 // fixture can pause before commit. mysql2 and the statement translator are the extension's own (test-only access).
+import { createPublicKey } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,7 +13,18 @@ const { translate } = await import(pathToFileURL(join(dirname(entry), 'translate
 /** Only disposable test databases on a loopback server. */
 export function mysqlUri(options) {
   const uri = options?.uri;
-  if (typeof uri !== 'string' || !/^mysql:\/\/[^@/]+@(?:127\.0\.0\.1|localhost):\d+\/mayura_test_[a-f0-9]{32}$/.test(uri)) throw new Error('Unexpected MySQL fixture uri.');
+  const invalid = () => new Error('Unexpected MySQL fixture uri.');
+  if (typeof uri !== 'string' || uri.length > 4096) throw invalid();
+  const [base] = uri.split('?', 1);
+  if (!/^mysql:\/\/[^@/?#\s]+@(?:127\.0\.0\.1|localhost):\d+\/mayura_test_[a-f0-9]{32}$/.test(base)) throw invalid();
+  if (uri !== base) {
+    // Only accept the exact, single URL-encoded public key carried by the CI parent.
+    // No other mysql2 connection options, duplicated fields or fragments may cross this boundary.
+    const key = new URL(uri).searchParams.get('serverPublicKey');
+    if (!key || !/^-----BEGIN PUBLIC KEY-----\r?\n[A-Za-z0-9+/=\r\n]+\r?\n-----END PUBLIC KEY-----\r?\n?$/.test(key)
+      || uri !== base + '?' + new URLSearchParams({ serverPublicKey: key })) throw invalid();
+    try { if (createPublicKey(key).asymmetricKeyType !== 'rsa') throw invalid(); } catch { throw invalid(); }
+  }
   return uri;
 }
 

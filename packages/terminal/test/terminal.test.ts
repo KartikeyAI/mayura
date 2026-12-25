@@ -1,4 +1,5 @@
 import { PassThrough, Writable } from 'node:stream';
+import { S_STEP_ACTIVE } from '@clack/prompts';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import type { JsonValue, ModelAdapter, ModelRequest, ModelResponse, ModelStreamEvent, Schema } from '@mayura/core';
@@ -24,8 +25,8 @@ function terminal() {
     while (!predicate()) { if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}.\n${screen().slice(-1500)}`); await new Promise(resolve => setTimeout(resolve, 10)); }
   };
   const type = async (keys: string): Promise<void> => { for (const key of keys) { input.write(key); await new Promise(resolve => setTimeout(resolve, 3)); } };
-  /** Answer the n-th "You" prompt. */
-  const say = async (n: number, text: string): Promise<void> => { await waitFor(() => count('◆  You') >= n, `prompt ${n}`); await type(`${text}\r`); };
+  /** Wait for Clack's active marker, including its ASCII fallback on a non-Unicode terminal. */
+  const say = async (n: number, text: string): Promise<void> => { await waitFor(() => count(`${S_STEP_ACTIVE}  You`) >= n, `prompt ${n}`); await type(`${text}\r`); };
   return { io: { input, output }, screen, count, waitFor, type, say };
 }
 

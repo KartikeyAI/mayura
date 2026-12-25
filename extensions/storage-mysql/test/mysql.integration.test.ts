@@ -2,6 +2,8 @@
 // disposable server whose user may create databases, for example:
 //   docker run -d -p 127.0.0.1:13306:3306 -e MYSQL_ROOT_PASSWORD=mayura_test_only mysql:8.4
 //   MAYURA_TEST_MYSQL_URL=mysql://root:mayura_test_only@127.0.0.1:13306/mysql
+// For a fresh non-TLS test instance, append serverPublicKey from the trusted container as a URL-encoded
+// parameter (see the MySQL step in ci.yml). Do not enable automatic key retrieval.
 // Every fixture gets its own database, dropped afterwards.
 import { randomUUID } from 'node:crypto';
 import { createPool } from 'mysql2/promise';

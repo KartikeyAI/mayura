@@ -323,6 +323,9 @@
       "path": "packages/storage"
     },
     {
+      "path": "packages/governance"
+    },
+    {
       "path": "packages/workflows"
     },
     {

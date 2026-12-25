@@ -13,7 +13,7 @@ area: "storage"
 SQL layer as the SQLite and PostgreSQL stores. It holds run records and their events (the server's submission journal
 and run records), durable workflows with their graphs, trees, waits and discovery, the leased job scheduler, durable
 budgets, native memory and [API keys](../guides/authentication.md#api-keys). It talks to MySQL through `mysql2`, pinned
-at 3.24.4, its only dependency. `mysql2` opens TCP connections, so use it on Node.js (22.12 or later, or 24.14.1 or
+at 3.27.0, its only dependency. `mysql2` opens TCP connections, so use it on Node.js (22.12 or later, or 24.14.1 or
 later).
 
 ## Install

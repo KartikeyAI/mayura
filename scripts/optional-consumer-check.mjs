@@ -14,14 +14,15 @@ import { workDirectory } from './work-directory.mjs';
 
 const exec = promisify(execFile);
 const workspace = await realpath(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
-const names = ['core', 'cli', 'helpers', 'tools', 'runtime', 'testing', 'sdk', 'threads', 'server', 'server-node', 'client', 'client-react', 'observability', 'exporter-otlp', 'storage-contracts', 'workflows', 'guardrails', 'workstream', 'code-mode', 'code-mode-workflows', 'adapter-code-quickjs', 'adapter-code-docker', 'artifacts', 'provider-openai', 'provider-anthropic', 'memory', 'memory-remote', 'files', 'voice', 'sandbox', 'browser'];
+const names = ['core', 'cli', 'governance', 'helpers', 'tools', 'runtime', 'testing', 'sdk', 'threads', 'server', 'server-node', 'client', 'client-react', 'observability', 'exporter-otlp', 'storage-contracts', 'workflows', 'guardrails', 'workstream', 'code-mode', 'code-mode-workflows', 'adapter-code-quickjs', 'adapter-code-docker', 'artifacts', 'provider-openai', 'provider-anthropic', 'memory', 'memory-remote', 'files', 'voice', 'sandbox', 'browser'];
 const expectedDependencies = {
-  core: [], cli: ['@clack/prompts', '@mayura/core'], helpers: ['@mayura/core'], tools: ['@mayura/core'], runtime: ['@mayura/core', '@mayura/tools'], testing: ['@mayura/core', '@mayura/files', '@mayura/tools', '@mayura/voice'],
+  core: [], cli: ['@clack/prompts', '@mayura/core', '@mayura/governance'], helpers: ['@mayura/core'], tools: ['@mayura/core'], runtime: ['@mayura/core', '@mayura/tools'], testing: ['@mayura/core', '@mayura/files', '@mayura/tools', '@mayura/voice'],
   sdk: ['@mayura/core', '@mayura/runtime', '@mayura/tools', 'zod'], threads: ['@mayura/core', '@mayura/runtime', '@mayura/storage-contracts'], server: ['@mayura/core', '@mayura/runtime', '@mayura/storage-contracts', '@mayura/threads'],
   'server-node': ['@hono/node-server', '@mayura/server', 'hono'], client: [], observability: ['@mayura/core'],
   'client-react': ['@mayura/client'],
   'exporter-otlp': ['@mayura/core', '@mayura/observability', '@opentelemetry/api'],
   'storage-contracts': ['@mayura/core'], workflows: ['@mayura/core', '@mayura/runtime', '@mayura/storage-contracts', '@mayura/tools'],
+  governance: ['@mayura/core', '@mayura/observability', '@mayura/runtime', '@mayura/storage-contracts', 'zod'],
   guardrails: ['@mayura/core'],
   workstream: ['@mayura/core', '@mayura/storage-contracts'],
   'code-mode': ['@mayura/core', '@mayura/tools'],

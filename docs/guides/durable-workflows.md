@@ -464,3 +464,5 @@ const runtime = createWorkflowLifecycleFleetRuntime({
 - [Sagas and loops](sagas-and-loops.md)
 - [Operating workflows](workflow-operations.md)
 - [Storage](storage.md)
+
+See [Enterprise governance](enterprise-governance.md) for scope-bound evidence collection and offline verification.

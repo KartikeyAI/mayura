@@ -167,6 +167,25 @@ async function main(arguments_: readonly string[]): Promise<unknown> {
     const poll = option(arguments_, '--poll-ms'); const wait = option(arguments_, '--wait-ms');
     return { status: 'succeeded', run: await waitForRun(settings, id, { ...(poll === undefined ? {} : { pollIntervalMs: Number(poll) }), ...(wait === undefined ? {} : { maxWaitMs: Number(wait) }) }) };
   }
+  if (command === 'governance') {
+    const args = arguments_.slice(1), action = args[0];
+    if (action !== 'export' && action !== 'verify') throw usage('Expected governance export or verify.');
+    if (rawArguments.filter(a=>a === '--json').length > 1) throw usage('Repeated output flag.');
+    assertArguments(args,action === 'export' ? ['--input','--period','--framework','--output'] : ['--input'],['--fail-on-partial']);
+    const input = option(args,'--input');
+    if (!input) throw usage('Governance requires a local --input.');
+    const { governanceFiles } = await import('./governance.js');
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    process.once('SIGINT',abort);
+    process.once('SIGTERM',abort);
+    try {
+      const result = await governanceFiles(action,input,option(args,'--output'),option(args,'--framework'),option(args,'--period'),controller.signal);
+      if (!result.valid) process.exitCode = 1;
+      else if (result.status === 'partial' && args.includes('--fail-on-partial')) process.exitCode = 2;
+      return result;
+    } finally { process.off('SIGINT',abort); process.off('SIGTERM',abort); }
+  }
   if (command === 'deploy') {
     // `deploy init` and `deploy targets` are subcommands; the rest of the line is checked like any command's.
     const sub = arguments_[1] === 'init' || arguments_[1] === 'targets' ? arguments_[1] : undefined;

@@ -4,6 +4,10 @@ All notable changes to Mayura are recorded here. The format follows Keep a Chang
 
 ## [Unreleased]
 
+- Refresh MongoDB and MySQL drivers and the workspace WebSocket resolutions. Document the [Northflank consumer override](docs/integrations/sandbox-northflank.md#install) needed to match the tested archive dependency.
+
+- Add the optional Mayura Enterprise Governance Toolkit in `mayura/governance`, scoped evidence collection, offline `governance export` and `governance verify`, and a [local refund demonstration](docs/guides/enterprise-governance.md). No changes to default execution.
+
 ## [1.4.1] - 2026-11-25
 
 - Give each Cloudflare Workers Hono invocation its own agent server and keep state in D1. This fixes cross-request
