@@ -3,6 +3,21 @@
 [Northflank](https://northflank.com/docs/v1/application/sandboxes) sandboxes for `mayura/sandbox`: a microVM service
 per sandbox, through Northflank's JavaScript client (`@northflank/js-client`).
 
+The tested installation pins `tar` to `8.2.0` under `@northflank/js-client@0.13.0`. This is a workspace
+override. npm does not inherit it from an installed extension. Before installation, merge this setting into
+your application's root `package.json`, regenerate the lockfile and check the resolved tree with `npm ls tar`.
+
+```json
+{
+  "overrides": {
+    "@northflank/js-client@0.13.0": { "tar": "8.2.0" }
+  }
+}
+```
+
+The SDK's declared range still selects tar 7 by default. Avoid production use with that resolution.
+Mayura uses service deployment and command streams and does not use the SDK's archive utilities.
+
 ```bash
 npm install mayura @mayurajs/sandbox-northflank
 ```

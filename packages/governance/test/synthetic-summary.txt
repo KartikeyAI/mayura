@@ -1,0 +1,6 @@
+Coverage partial. Only registered sources are represented.
+- approval 1
+- migration 1
+- reconciliation 1
+- run 2
+These checks establish internal consistency only. No certification or compliance conclusion.

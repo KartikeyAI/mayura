@@ -108,7 +108,7 @@ async function main() {
     assert.equal(response.status, 200, `Metadata request failed (${response.status}).`); return response.json();
   };
   if (publish) {
-    const api = 'https://api.github.com/repos/KartikeyAI/mayura';
+    const api = 'https://api.github.com/repos/mayurajs/mayura';
     const headers = { authorization: 'Bearer ' + process.env.GITHUB_TOKEN, accept: 'application/vnd.github+json' };
     const run = await findPublishQualification({ event: process.env.GITHUB_EVENT_NAME, ref: process.env.GITHUB_REF,
       workflowRef: process.env.GITHUB_WORKFLOW_REF, sha: sourceCommit }, path => json(`${api}${path}`, headers),

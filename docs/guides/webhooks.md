@@ -63,7 +63,7 @@ createServer(async (request, response) => {
 
 Set `WEBHOOK_SECRET` to at least 16 bytes, and configure the same secret in the sending system. Size limits, error
 mapping and concurrency limits are up to your HTTP handler; the
-[event-automation starter's ingress](https://github.com/KartikeyAI/mayura/blob/main/packages/cli/starters/event-automation/src/ingress.ts)
+[event-automation starter's ingress](https://github.com/mayurajs/mayura/blob/main/packages/cli/starters/event-automation/src/ingress.ts)
 is a production version.
 
 ## The signature contract

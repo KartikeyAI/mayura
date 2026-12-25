@@ -85,7 +85,7 @@ Install those versions. npm reports a peer dependency conflict if you install a 
   `node_modules/mayura/docs`, so it always matches the version you have installed.
 - **Look at a working example.** The [starters](../cli/init.md) are complete applications with tests.
 - **Ask or report on GitHub.** Open an issue at
-  [github.com/KartikeyAI/mayura/issues](https://github.com/KartikeyAI/mayura/issues).
+  [github.com/mayurajs/mayura/issues](https://github.com/mayurajs/mayura/issues).
 
 Support is community support on a best-effort basis, with no response-time commitment. Fixes land in the latest 1.x
 release, so upgrade to it before reporting a problem; see [Support window](versioning.md#support-window).

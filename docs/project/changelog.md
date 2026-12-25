@@ -4,8 +4,16 @@ description: Release history for Mayura, including the latest changes, upgrade n
 ---
 
 Mayura and its optional [integration packages](../reference/integrations.md) have their own npm versions.
-See the [versioning policy](versioning.md) for compatibility and the [GitHub changelog](https://github.com/KartikeyAI/mayura/blob/main/CHANGELOG.md)
+See the [versioning policy](versioning.md) for compatibility and the [GitHub changelog](https://github.com/mayurajs/mayura/blob/main/CHANGELOG.md)
 for the complete change history.
+
+## 1.5.0
+
+- Inspect scoped authorization decisions, approvals and outcomes after a restart with the optional
+  [Enterprise Governance Toolkit](../guides/enterprise-governance.md). Export a review package and verify
+  it offline. The toolkit reports evidence gaps and makes no certification determination.
+- The MongoDB and MySQL storage adapters update their drivers in separate 1.4.1 patch releases.
+- The repository moved to [mayurajs/mayura](https://github.com/mayurajs/mayura). Existing npm imports stay the same.
 
 ## 1.4.1
 
@@ -32,7 +40,7 @@ for the complete change history.
 
 Published all 107 packages to npm under `latest`, with all 23 existing `next` tags preserved.
 
-[Release artifacts](https://github.com/KartikeyAI/mayura/releases/tag/v1.4.0) ·
+[Release artifacts](https://github.com/mayurajs/mayura/releases/tag/v1.4.0) ·
 [Validation results](../guides/release-readiness.md#v140-publication)
 
 ## 1.3.0 · November 25, 2026
@@ -43,7 +51,7 @@ Published all 107 packages to npm under `latest`, with all 23 existing `next` ta
 - Rechecked identity and run access before native event-stream disclosures. Revoked observations close while
   the underlying run continues.
 
-[Release artifacts](https://github.com/KartikeyAI/mayura/releases/tag/v1.3.0)
+[Release artifacts](https://github.com/mayurajs/mayura/releases/tag/v1.3.0)
 
 ## 1.2.2 · November 23, 2026
 
@@ -57,7 +65,7 @@ Published all 107 packages to npm under `latest`, with all 23 existing `next` ta
 - Added an archive-size budget, shared identical starter files and checked registry signatures, provenance
   and clean installation before creating the release tag.
 
-[Release artifacts](https://github.com/KartikeyAI/mayura/releases/tag/v1.2.2) ·
+[Release artifacts](https://github.com/mayurajs/mayura/releases/tag/v1.2.2) ·
 [Validation results](../guides/release-readiness.md#v122-publication)
 
 ## 1.2.1 · November 23, 2026
@@ -67,7 +75,7 @@ Published all 107 packages to npm under `latest`, with all 23 existing `next` ta
 - Made the [workflow graph node limit configurable](../concepts/workflows.md#configuring-graph-size).
   The default is 128 nodes.
 
-[Release artifacts](https://github.com/KartikeyAI/mayura/releases/tag/v1.2.1)
+[Release artifacts](https://github.com/mayurajs/mayura/releases/tag/v1.2.1)
 
 ## 1.2.0 · October 23, 2026
 
@@ -75,7 +83,7 @@ Published all 107 packages to npm under `latest`, with all 23 existing `next` ta
   starters and AI gateway adapters.
 - Introduced the initial experimental RAG and AG-UI profiles.
 
-[Release artifacts](https://github.com/KartikeyAI/mayura/releases/tag/v1.2.0)
+[Release artifacts](https://github.com/mayurajs/mayura/releases/tag/v1.2.0)
 
 ## 1.1.0 · October 12, 2026
 
@@ -83,4 +91,4 @@ Published all 107 packages to npm under `latest`, with all 23 existing `next` ta
   observability and deployment integrations.
 
 [Mayura 1.1 highlights](whats-new.md#mayura-11) ·
-[Release artifacts](https://github.com/KartikeyAI/mayura/releases/tag/v1.1.0)
+[Release artifacts](https://github.com/mayurajs/mayura/releases/tag/v1.1.0)

@@ -50,7 +50,7 @@ SQLite workflow fleet, fleet control and a reviewed migration, and prints the UR
 node examples/inspector.mjs
 ```
 
-The demo is [examples/inspector.mjs](https://github.com/KartikeyAI/mayura/blob/main/examples/inspector.mjs).
+The demo is [examples/inspector.mjs](https://github.com/mayurajs/mayura/blob/main/examples/inspector.mjs).
 Every starter project also enables the console.
 
 ## What it shows

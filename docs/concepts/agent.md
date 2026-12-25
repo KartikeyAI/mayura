@@ -55,7 +55,7 @@ try {
 ```
 
 The same file is in the repository as
-[examples/first-agent.mjs](https://github.com/KartikeyAI/mayura/blob/main/examples/first-agent.mjs).
+[examples/first-agent.mjs](https://github.com/mayurajs/mayura/blob/main/examples/first-agent.mjs).
 
 ## Options
 

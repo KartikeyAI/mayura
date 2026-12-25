@@ -6,16 +6,16 @@ description: "Mayura 1.4.0 publication evidence, GitHub qualification, registry 
 ## V1.4.0 publication
 
 **1.4.0 was published on November 25, 2026.** All 39 checks, including the Qualification gate, passed in the
-[main qualification run](https://github.com/KartikeyAI/mayura/actions/runs/45616225799) at
+[main qualification run](https://github.com/mayurajs/mayura/actions/runs/45616225799) at
 `6231c1a7bfffb51f096da9cfb9b14ade2a3622ca`. The
-[full release rehearsal](https://github.com/KartikeyAI/mayura/actions/runs/45621245787) ran on that commit
+[full release rehearsal](https://github.com/mayurajs/mayura/actions/runs/45621245787) ran on that commit
 with `version=1.4.0`, `package_set=all` and `dry_run=true`.
 
-The [protected publication](https://github.com/KartikeyAI/mayura/actions/runs/45622877816) published 107
+The [protected publication](https://github.com/mayurajs/mayura/actions/runs/45622877816) published 107
 packages under `latest` through npm trusted publishing, including `@mayurajs/ui`. All 107 archives
 matched the rehearsal byte for byte. The workflow verified registry signatures, provenance and clean
 installation, including installed-package RAG acceptance. All 23 existing `next` tags were preserved.
-The [annotated source tag and GitHub Release](https://github.com/KartikeyAI/mayura/releases/tag/v1.4.0)
+The [annotated source tag and GitHub Release](https://github.com/mayurajs/mayura/releases/tag/v1.4.0)
 retain the release manifest, SBOM and validation receipts.
 
 The [Agent Workspace](../integrations/ui.md#agent-workspace) supports read-only reconnect when the authorized
@@ -25,18 +25,18 @@ transport implements observation. The [Mayura AG-UI adapter](ag-ui.md) remains e
 ## V1.2.2 publication
 
 **1.2.2 was published on November 23, 2026.** All 39 checks, including the Qualification gate, passed on
-[`main`](https://github.com/KartikeyAI/mayura/actions/runs/45167460889) at
+[`main`](https://github.com/mayurajs/mayura/actions/runs/45167460889) at
 `01911fa26d4f21a2485c42a54b5b935b3d3701a6`. The
-[106-package rehearsal](https://github.com/KartikeyAI/mayura/actions/runs/45167517830) passed on that commit,
+[106-package rehearsal](https://github.com/mayurajs/mayura/actions/runs/45167517830) passed on that commit,
 including an upgrade from 1.2.1, secret scanning, and an SBOM with 450 components and no license findings.
 
-The [protected release workflow](https://github.com/KartikeyAI/mayura/actions/runs/45172105288) published all 106
+The [protected release workflow](https://github.com/mayurajs/mayura/actions/runs/45172105288) published all 106
 packages under `latest` through npm trusted publishing. It verified archive integrity, provenance, registry
 signatures and clean installation, including installed-package RAG acceptance. A temporary tarball 404
 interrupted the first clean-install check. The successful workflow attempt reused the saved publication
 receipt and qualified the same archives.
 
-The protected [`v1.2.2` tag and release](https://github.com/KartikeyAI/mayura/releases/tag/v1.2.2)
+The protected [`v1.2.2` tag and release](https://github.com/mayurajs/mayura/releases/tag/v1.2.2)
 identify the qualified commit and retain the archive manifest, SBOM and verification reports. A separate
 registry check confirmed that all 22 stale `next` tags moved from `1.2.0-rc.1` to `1.2.2`.
 
@@ -46,12 +46,12 @@ Other RAG profiles and the bounded AG-UI profile remain experimental.
 
 ## V1.2.1 publication
 
-**1.2.1 was published on November 23, 2026.** The [qualification on main](https://github.com/KartikeyAI/mayura/actions/runs/45084310737)
+**1.2.1 was published on November 23, 2026.** The [qualification on main](https://github.com/mayurajs/mayura/actions/runs/45084310737)
 passed all 39 jobs at `ff69ac1e559b4360f2befffe35f13aece1b4ba89`. The
-[106-package rehearsal](https://github.com/KartikeyAI/mayura/actions/runs/45087206578) passed on the same commit.
-The [protected publication](https://github.com/KartikeyAI/mayura/actions/runs/45088101597) published all 106 packages
+[106-package rehearsal](https://github.com/mayurajs/mayura/actions/runs/45087206578) passed on the same commit.
+The [protected publication](https://github.com/mayurajs/mayura/actions/runs/45088101597) published all 106 packages
 under `latest` with npm trusted publishing. All tarball hashes and provenance were verified, and all 22 existing
-`next` tags were preserved. The [V1.2.1 GitHub release](https://github.com/KartikeyAI/mayura/releases/tag/v1.2.1)
+`next` tags were preserved. The [V1.2.1 GitHub release](https://github.com/mayurajs/mayura/releases/tag/v1.2.1)
 retains the manifests and publication receipt.
 
 The [Modal and Pinecone Loki v28 profile](rag-production.md) passed production RAG qualification for its
@@ -62,35 +62,35 @@ registered workload. Other RAG profiles and the bounded AG-UI profile remain exp
 Stable **1.2.0 was published on 2026-10-23** for `mayura` and all **105 extensions** under `latest`, through
 `release.yml` and the protected `release` environment using npm trusted publishing. All **106 packages** have
 verified archive integrity and provenance, and every existing `next` tag was preserved. The
-[stable GitHub Release and v1.2.0 tag](https://github.com/KartikeyAI/mayura/releases/tag/v1.2.0) identify the qualified
+[stable GitHub Release and v1.2.0 tag](https://github.com/mayurajs/mayura/releases/tag/v1.2.0) identify the qualified
 source commit, `ac32daa412d7209066530cfdc9542d820d054b86`.
 The local and earlier release-branch snapshots below remain historical evidence; publication does not establish
 interoperability with unqualified real external services.
 
 ## Completed CI qualification
 
-The [main qualification run 39928903180](https://github.com/KartikeyAI/mayura/actions/runs/39928903180) passed all
+The [main qualification run 39928903180](https://github.com/mayurajs/mayura/actions/runs/39928903180) passed all
 **39 jobs**, including the required **Qualification gate**: shared checks, six OS/Node consumer lanes, 12 unit-test
 shards, 12 bundle shards, four database integration shards, shared runtimes and two container lanes. Linux, macOS and
 Windows retain Node 22.23.2 and 24.14.1 coverage. Branch protection requires the aggregate gate. The
-[main website run 39914438301](https://github.com/KartikeyAI/mayura/actions/runs/39914438301) also passed at the
+[main website run 39914438301](https://github.com/mayurajs/mayura/actions/runs/39914438301) also passed at the
 version-preparation commit `0ba32b038ba8b8a8de6b40e1f4781f36f6a9ba00`, before the final workflow/test-fixture follow-up.
 
-[PR #22](https://github.com/KartikeyAI/mayura/pull/22) prepared the coordinated version and
-[PR #23](https://github.com/KartikeyAI/mayura/pull/23) corrected artifact retention and a Windows graph stress fixture.
+[PR #22](https://github.com/mayurajs/mayura/pull/22) prepared the coordinated version and
+[PR #23](https://github.com/mayurajs/mayura/pull/23) corrected artifact retention and a Windows graph stress fixture.
 Each passed all 39 qualification jobs before merging. The final main run above qualifies the published source.
 The full publisher requires a committed version, exact-main qualification and source-bound archive/receipt
 verification, and creates only the version tag and GitHub Release after publication. It does not commit, rebase or
 push main.
 
-The [full workflow rehearsal 39932634159](https://github.com/KartikeyAI/mayura/actions/runs/39932634159) passed at
+The [full workflow rehearsal 39932634159](https://github.com/mayurajs/mayura/actions/runs/39932634159) passed at
 that same source with `version=1.2.0`, `package_set=all` and `dry_run=true`: build, upgrade from V1.1.0, all 106 archive
 checks, 450-component SBOM checks with no license findings, and 106 offline npm dry runs. Its downloaded
 `release-rehearsal-1.2.0` artifact was verified independently. This rehearsal preceded live publication.
 
 ## Completed stable publication
 
-The [stable release run 39934428405](https://github.com/KartikeyAI/mayura/actions/runs/39934428405) succeeded with
+The [stable release run 39934428405](https://github.com/mayurajs/mayura/actions/runs/39934428405) succeeded with
 `version=1.2.0`, `package_set=all` and `dry_run=false`, after approval of the protected `release` environment.
 All **106 OIDC uploads were accepted** and the publisher verified all versions, provenance and distribution tags
 before creating the source-bound `v1.2.0` tag and stable GitHub Release. This establishes successful trusted publishing
@@ -101,7 +101,7 @@ provenance and `latest=1.2.0` against the saved publication archives and receipt
 pre-publication baseline: the reviewed 22-package set remains at `1.2.0-rc.1`, and packages without `next` still have
 no such tag. Stable publication did not promote or replace the prerelease channel.
 
-The [release evidence artifact](https://github.com/KartikeyAI/mayura/actions/runs/39934428405/artifacts/12494296045),
+The [release evidence artifact](https://github.com/mayurajs/mayura/actions/runs/39934428405/artifacts/12494296045),
 `release-all-1.2.0`, contains all 106 archives, their manifest, the complete published receipt, exact-main
 qualification, the 450-component SBOM and release notes. Its downloaded ZIP matched SHA-256
 `cc0c2d22b23c9ccfdf7856378cb5234f6980efe13c92a2b4945554a65236a39f`.
@@ -109,9 +109,9 @@ The receipt and qualification both identify the published source and successful 
 
 ### Historical RC1 publication
 
-The [RC1 release run 39884720470](https://github.com/KartikeyAI/mayura/actions/runs/39884720470) succeeded through
+The [RC1 release run 39884720470](https://github.com/mayurajs/mayura/actions/runs/39884720470) succeeded through
 `release.yml` and the protected `release` environment at `ba4a1e868904453e533e57e2876d64ab8536c454`, after
-[its 39-job main qualification](https://github.com/KartikeyAI/mayura/actions/runs/39879429442). All 22 selected archives matched
+[its 39-job main qualification](https://github.com/mayurajs/mayura/actions/runs/39879429442). All 22 selected archives matched
 their public npm integrity metadata, every version had provenance, and `next` resolved to `1.2.0-rc.1`. Existing
 `latest` values remained `1.1.0` for `mayura` and the OpenAI provider, and `1.2.0-rc.0` for the 20 newly introduced
 extensions. Those `latest` values describe the RC1 snapshot; stable publication subsequently advanced all 106

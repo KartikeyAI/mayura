@@ -163,7 +163,7 @@ Please report security problems privately. **Do not open a public issue**, and d
 sensitive logs anywhere public.
 
 1. Use GitHub's private reporting: **Security → Report a vulnerability** on
-   [KartikeyAI/mayura](https://github.com/KartikeyAI/mayura/security).
+   [mayurajs/mayura](https://github.com/mayurajs/mayura/security).
 2. If that is not available, email dev@rokad.co with "Mayura security" in the subject.
 
 The project owner triages each report, shares it only with the people needed to fix it, and coordinates a fix, an
@@ -171,7 +171,7 @@ advisory and credit with you. Public disclosure happens once a fix is available,
 There is no response-time commitment. Security fixes are released for the versions in the
 [support window](versioning.md#support-window). A security fix never silently widens permissions or changes where data
 is sent. The full policy is in
-[SECURITY.md](https://github.com/KartikeyAI/mayura/blob/main/SECURITY.md).
+[SECURITY.md](https://github.com/mayurajs/mayura/blob/main/SECURITY.md).
 
 ## Related
 

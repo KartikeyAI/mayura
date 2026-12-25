@@ -12,7 +12,7 @@ and the connection drops before the result comes back?
 We built Mayura for that part of the job. Mayura is an open-source TypeScript framework for AI agents, typed tools,
 and durable workflows. If you’re adding an agent to a support or operations app, you can define what it may do,
 let people review sensitive changes, and keep a record of the work as it runs. The framework ships under
-Apache-2.0. [Mayura on GitHub](https://github.com/KartikeyAI/mayura)
+Apache-2.0. [Mayura on GitHub](https://github.com/mayurajs/mayura)
 
 ## Your application decides what the agent can do
 
@@ -62,4 +62,4 @@ scripted model and needs no model API key. If the flow fits your app, replace th
 already own. [Run your first approval in Next.js](../guides/first-approval.md)
 
 What’s one action you’d let an agent prepare today if a person could review the exact change first? Tell us what
-you’re building and where the starter gets in your way. [Share feedback on GitHub](https://github.com/KartikeyAI/mayura/issues)
+you’re building and where the starter gets in your way. [Share feedback on GitHub](https://github.com/mayurajs/mayura/issues)

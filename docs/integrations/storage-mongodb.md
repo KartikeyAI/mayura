@@ -13,7 +13,7 @@ area: "storage"
 hold: run records and their events (the server's submission journal and run records), durable workflows with their
 graphs, trees, waits and discovery, the leased job scheduler, durable budgets, native memory and
 [API keys](../guides/authentication.md#api-keys). The workflow state machines are the SQL stores' own, run over MongoDB
-documents. It talks to MongoDB through the official `mongodb` driver, pinned at 7.7.0, its only dependency. The driver
+documents. It talks to MongoDB through the official `mongodb` driver, pinned at 7.10.1, its only dependency. The driver
 opens TCP connections, so use it on Node.js (22.12 or later, or 24.14.1 or later).
 
 ## Install

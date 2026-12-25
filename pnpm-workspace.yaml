@@ -6,5 +6,12 @@ packages:
   - examples/nextjs-agent-workspace
 minimumReleaseAge: 1440
 strictDepBuilds: true
+# Keep the vendor SDK's separate tar dependency on the reviewed Node 22+ line.
+# Consumer apps must apply the same override (see the Northflank guide).
+overrides:
+  '@northflank/js-client@0.13.0>tar': 8.2.0
+  '@google/genai>ws': 8.23.4
+  '@libsql/isomorphic-ws>ws': 8.23.4
+  '@mistralai/mistralai>ws': 8.23.4
 onlyBuiltDependencies:
   - better-sqlite3

@@ -11,7 +11,7 @@ const version = '1.2.0-rc.1'; const sourceCommit = 'a'.repeat(40);
 function fixture(change = () => {}) {
   const archives = new Map(); const packages = [];
   for (const name of scope.packages) {
-    const pkg = { name, version, repository: { url: 'git+https://github.com/KartikeyAI/mayura.git' },
+    const pkg = { name, version, repository: { url: 'git+https://github.com/mayurajs/mayura.git' },
       publishConfig: { access: 'public', provenance: true }, ...(name === 'mayura' ? {} : { peerDependencies: { mayura: '^' + version } }) };
     change(pkg);
     const content = Buffer.from(JSON.stringify(pkg)); const header = Buffer.alloc(512);
@@ -44,9 +44,9 @@ test('the complete reviewed set is selected and archive or dependency drift fail
 
 test('a manual prerelease requires exact-main qualification and every framework job to pass', () => {
   const context = { event: 'workflow_dispatch', ref: 'refs/heads/main', sha: sourceCommit,
-    workflowRef: 'KartikeyAI/mayura/.github/workflows/release.yml@refs/heads/main' };
+    workflowRef: 'mayurajs/mayura/.github/workflows/release.yml@refs/heads/main' };
   const run = { name: 'Mayura qualification', path: '.github/workflows/ci.yml', event: 'push', head_branch: 'main', head_sha: sourceCommit,
-    head_repository: { full_name: 'KartikeyAI/mayura' }, status: 'completed', conclusion: 'success' };
+    head_repository: { full_name: 'mayurajs/mayura' }, status: 'completed', conclusion: 'success' };
   const jobs = FULL_QUALIFICATION_JOBS.map(name => ({ name, conclusion: 'success' }));
   assert.doesNotThrow(() => assertPublishContext(context, run, jobs, { sha: sourceCommit }));
   assert.doesNotThrow(() => assertPublishContext(context, { ...run, event: 'workflow_dispatch' }, jobs, { sha: sourceCommit }));

@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
-import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
+import { dirname, basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import { MayuraError } from '@mayura/core';
 
 // Content-bound project file plans, shared by `mayura init` and `mayura deploy init`: plan without writing, then write
@@ -134,4 +134,18 @@ export async function writePlannedFiles(plan: { readonly directory: string; read
     throw error;
   }
   for (const entry of backups) if (entry.backup !== undefined) await unlink(entry.backup);
+}
+/** Reject remote paths, alternate data streams, traversal and linked ancestors before opening evidence. */
+export async function localEvidencePath(input: string): Promise<string> {
+  const invalid = () => new MayuraError('INVALID_INPUT', 'Expected a safe local evidence path.');
+  if (!input || input.length > 4096 || /^[\\/]{2}/.test(input) || input.split(/[\\/]/).includes('..')
+    || (process.platform === 'win32' ? input.replace(/^[A-Za-z]:[\\/]/,'') : input).includes(':')) throw invalid();
+  const path = resolve(input);
+  if (path === dirname(path)) throw invalid();
+  await assertSafeDirectory(dirname(path));
+  for (let parent = dirname(path); ; parent = dirname(parent)) {
+    const info = await lstat(parent);
+    if (!info.isDirectory() || info.isSymbolicLink()) throw invalid();
+    if (parent === dirname(parent)) return path;
+  }
 }

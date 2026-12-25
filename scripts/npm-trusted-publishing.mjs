@@ -63,7 +63,7 @@ for (const name of packages) {
     const output = npm(['trust', 'list', name, '--json']);
     // npm emits one pretty-printed JSON object per configuration, separated by blank lines.
     const configs = output ? output.split(/\r?\n\s*\r?\n/).flatMap((block) => JSON.parse(block)) : [];
-    const matches = (config) => config.type === 'github' && config.repository === 'KartikeyAI/mayura' &&
+    const matches = (config) => config.type === 'github' && config.repository === 'mayurajs/mayura' &&
       config.file === 'release.yml' && config.environment === 'release' &&
       config.permissions?.includes('createPackage');
     if (configs.some(matches)) {
@@ -73,9 +73,9 @@ for (const name of packages) {
       throw new Error('Existing different trust configuration requires review; it was preserved.');
     } else if (!apply) {
       totals.planned++;
-      console.log(`${name}: would configure KartikeyAI/mayura / release.yml / release`);
+      console.log(`${name}: would configure mayurajs/mayura / release.yml / release`);
     } else {
-      npm(['trust', 'github', name, '--repository', 'KartikeyAI/mayura', '--file', 'release.yml',
+      npm(['trust', 'github', name, '--repository', 'mayurajs/mayura', '--file', 'release.yml',
         '--environment', 'release', '--allow-publish', '--yes'], true);
       const verified = npm(['trust', 'list', name, '--json']);
       const configsAfter = verified ? verified.split(/\r?\n\s*\r?\n/).flatMap((block) => JSON.parse(block)) : [];

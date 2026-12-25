@@ -132,7 +132,7 @@ test('submits exactly the production inventory to npm and identifies every affec
 
 test('blocks high and critical findings and requires a verified, expiring exception for moderate findings', async () => {
   const finding = { name: 'extension', version: '1.0.0', id: 41, severity: 'moderate' };
-  const review = 'https://github.com/KartikeyAI/mayura/pull/1#pullrequestreview-2';
+  const review = 'https://github.com/mayurajs/mayura/pull/1#pullrequestreview-2';
   const exception = { name: 'extension', version: '1.0.0', id: 41, reason: 'Fixture risk assessment', review, expiresOn: '2026-12-01' };
   const policy = { version: 1, exceptions: [exception] };
   const now = Date.parse('2026-11-23T00:00:00Z');

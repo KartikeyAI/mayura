@@ -49,9 +49,9 @@ Artifact audio, video, captions, and posters need exact same-origin paths in the
 host's `mediaPaths` allowlist. The host can opt into a stored-answer projection for structured model output.
 
 Mayura is an optional peer. Install it when running the Mayura adapter on your server. The
-[local AG-UI example](https://github.com/KartikeyAI/mayura/tree/main/examples/ui-ag-ui-prototype)
+[local AG-UI example](https://github.com/mayurajs/mayura/tree/main/examples/ui-ag-ui-prototype)
 shows that integration for streaming, approvals, and thread recovery. The
-[Next.js workspace example](https://github.com/KartikeyAI/mayura/tree/main/examples/nextjs-agent-workspace)
+[Next.js workspace example](https://github.com/mayurajs/mayura/tree/main/examples/nextjs-agent-workspace)
 uses App Router route handlers and Next.js's Tailwind build.
 The Mayura CLI’s `mayura add ui` command copies the framework’s bundled React components and their own `ui.css`.
 

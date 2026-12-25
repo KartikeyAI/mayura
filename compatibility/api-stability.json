@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "release": "1.4.1",
+  "release": "1.5.0",
   "targetRelease": "1.0.0",
   "stableEntryPoints": [
     "@mayura/adapter-code-docker",
@@ -12,6 +12,7 @@
     "@mayura/auth/better-auth",
     "@mayura/auth/testing",
     "@mayura/authz",
+    "@mayura/governance",
     "@mayura/keys",
     "@mayura/keys/testing",
     "@mayura/browser",

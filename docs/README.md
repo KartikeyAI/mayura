@@ -72,6 +72,7 @@ Mayura is a TypeScript framework for building AI agents, typed tools and durable
 - [Storage](guides/storage.md): SQLite, PostgreSQL, libSQL (Turso), MySQL, MongoDB, D1 and DynamoDB.
 - [Threads](guides/threads.md): keep users' conversations and run each message with the conversation so far.
 - [Memory and context](guides/memory-and-context.md): what an agent remembers and sees.
+- [Enterprise governance](guides/enterprise-governance.md): scoped evidence, offline verification and review responsibilities.
 - [Fine-grained authorization](guides/authorization.md): scoped resource access with the core policy contract and built-in RBAC.
 - [Guardrails](guides/guardrails.md): check, block or redact inputs and outputs.
 - [Lifecycle hooks](guides/lifecycle-hooks.md): code that can stop a run at defined points.

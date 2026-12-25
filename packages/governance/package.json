@@ -1,0 +1,11 @@
+{
+  "name": "@mayura/governance", "version": "1.5.0", "private": true,
+  "description": "Optional scoped governance evidence collection and offline review.",
+  "type": "module", "sideEffects": false, "files": ["dist", "src", "README.md"],
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "engines": { "node": ">=22.12.0 <23 || >=24.14.1 <25" },
+  "dependencies": {
+    "@mayura/core": "workspace:*", "@mayura/storage-contracts": "workspace:*",
+    "@mayura/runtime": "workspace:*", "@mayura/observability": "workspace:*", "zod": "4.6.7"
+  }
+}

@@ -19,7 +19,7 @@ Mayura doesn't, and has its own provider packages. We say below where they can b
 
 We make Mayura, so read this with that in mind. We checked every statement about the AI SDK against its own
 documentation, repository and npm listing, and link the sources at the end. If something here is wrong or out of date,
-please [tell us](https://github.com/KartikeyAI/mayura/issues).
+please [tell us](https://github.com/mayurajs/mayura/issues).
 
 *The October 12, 2026 baseline used the AI SDK (`ai`) 7.0.137, `@ai-sdk/workflow` 2.0.69 and the Workflow SDK
 (`workflow`) 5.2.0. Mayura's side reflects 1.4.0. The AI SDK's chat, generative UI, and tool approval documentation
