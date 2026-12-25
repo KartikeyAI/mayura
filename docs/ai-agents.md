@@ -63,7 +63,7 @@ version: node_modules/mayura/docs/README.md (index) or node_modules/mayura/llms-
 ## Online
 
 The same index is at the root of the repository:
-[llms.txt](https://github.com/KartikeyAI/mayura/blob/main/llms.txt).
+[llms.txt](https://github.com/mayurajs/mayura/blob/main/llms.txt).
 
 ## Related
 

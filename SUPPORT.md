@@ -19,7 +19,7 @@ are unsupported until they are added with evidence.
 
 ## Getting help
 
-Open an issue at [github.com/KartikeyAI/mayura/issues](https://github.com/KartikeyAI/mayura/issues) for questions,
+Open an issue at [github.com/mayurajs/mayura/issues](https://github.com/mayurajs/mayura/issues) for questions,
 bugs and integration requests. [Reporting a bug](docs/project/support.md#reporting-a-bug) lists what to include.
 
 Mayura receives best-effort community support only, with no response-time commitment or service-level agreement.

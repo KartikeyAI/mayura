@@ -69,7 +69,7 @@ for example `mayura worker` on a module without `worker`.
 `--app` must name a single regular `.js` or `.mjs` file: build your TypeScript first. Directories, symbolic links and
 other file types are refused, and the CLI imports nothing else. For a complete, working module, see `src/app.ts` in
 any starter, such as
-[approval-workflow](https://github.com/KartikeyAI/mayura/blob/main/packages/cli/starters/approval-workflow/src/app.ts).
+[approval-workflow](https://github.com/mayurajs/mayura/blob/main/packages/cli/starters/approval-workflow/src/app.ts).
 
 ## mayura serve
 

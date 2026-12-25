@@ -61,20 +61,20 @@ server.
 ## The API report
 
 Every export of every entry point is recorded, with a digest of its type declaration, in
-[compatibility/api-report.json](https://github.com/KartikeyAI/mayura/blob/main/compatibility/api-report.json). CI
+[compatibility/api-report.json](https://github.com/mayurajs/mayura/blob/main/compatibility/api-report.json). CI
 compares the built package against this report on every change, and any difference fails the build until a maintainer
 reviews it. The review decides the version: a removed or changed export means a major release (or a deprecation), and
 an added export means a minor release. This is how accidental breaking changes are caught before they ship.
 
 The list of stable entry points is kept in
-[compatibility/api-stability.json](https://github.com/KartikeyAI/mayura/blob/main/compatibility/api-stability.json).
+[compatibility/api-stability.json](https://github.com/mayurajs/mayura/blob/main/compatibility/api-stability.json).
 
 ## Deprecation
 
 A stable API is deprecated before it is removed. Every deprecation comes with:
 
 1. a `@deprecated` note in the type declarations that names the replacement, so your editor shows it;
-2. an entry in the [changelog](https://github.com/KartikeyAI/mayura/blob/main/CHANGELOG.md);
+2. an entry in the [changelog](https://github.com/mayurajs/mayura/blob/main/CHANGELOG.md);
 3. a migration note in these docs.
 
 A deprecated API stays for at least one minor release **and** at least 6 months, and is removed only in a major

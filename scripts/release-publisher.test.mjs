@@ -14,7 +14,7 @@ const sourceCommit = 'a'.repeat(40); const version = '1.2.0';
 function archiveFixture(inventory, at, change) {
   const archives = new Map();
   const packages = inventory.map(({ name, version }) => {
-    const pkg = { name, version, repository: { url: 'git+https://github.com/KartikeyAI/mayura.git' },
+    const pkg = { name, version, repository: { url: 'git+https://github.com/mayurajs/mayura.git' },
       publishConfig: { access: 'public', provenance: true }, ...(name === 'mayura' ? {} : { peerDependencies: { mayura: '^' + at } }) };
     change(pkg);
     const content = Buffer.from(JSON.stringify(pkg)); const header = Buffer.alloc(512);
@@ -89,9 +89,9 @@ test('only a dry run can select a different artifact output directory', () => {
 });
 
 const publishContext = { event: 'workflow_dispatch', ref: 'refs/heads/main', sha: sourceCommit,
-  workflowRef: 'KartikeyAI/mayura/.github/workflows/release.yml@refs/heads/main' };
+  workflowRef: 'mayurajs/mayura/.github/workflows/release.yml@refs/heads/main' };
 const mainQualification = { id: 12, name: 'Mayura qualification', path: '.github/workflows/ci.yml', event: 'push',
-  head_branch: 'main', head_sha: sourceCommit, head_repository: { full_name: 'KartikeyAI/mayura' },
+  head_branch: 'main', head_sha: sourceCommit, head_repository: { full_name: 'mayurajs/mayura' },
   status: 'completed', conclusion: 'success' };
 const fullJobs = FULL_QUALIFICATION_JOBS.map(name => ({ name, conclusion: 'success' }));
 const scopeJob = { name: 'Change scope', conclusion: 'success' };
@@ -129,6 +129,8 @@ test('publishing requires the full exact-main matrix on a push or manual qualifi
   invoke(context, run, [...fullJobs, scopeJob, websiteJob]);
   assert.throws(() => invoke({ ...context, event: 'pull_request' }));
   assert.throws(() => invoke({ ...context, ref: 'refs/heads/dev' }));
+  assert.throws(() => invoke({ ...context, workflowRef: 'other/mayura/.github/workflows/release.yml@refs/heads/main' }));
+  assert.throws(() => fixture(version, pkg => { pkg.repository.url = 'git+https://github.com/other/mayura.git'; }).entries());
   assert.throws(() => invoke(context, run, jobs, { sha: 'moved' }));
   assert.throws(() => invoke(context, { ...run, event: 'pull_request' }));
   assert.throws(() => invoke(context, { ...run, head_branch: 'dev' }));

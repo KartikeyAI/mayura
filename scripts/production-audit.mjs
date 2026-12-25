@@ -8,7 +8,7 @@ import { bundledDependencies, workspacePackages } from './bundle-package.mjs';
 import { checkSource, extensions } from './extensions.mjs';
 
 const severityLevels = new Set(['info', 'low', 'moderate', 'high', 'critical']);
-const reviewLink = /^https:\/\/github\.com\/KartikeyAI\/mayura\/pull\/(\d+)#pullrequestreview-(\d+)$/u;
+const reviewLink = /^https:\/\/github\.com\/mayurajs\/mayura\/pull\/(\d+)#pullrequestreview-(\d+)$/u;
 const repositoryRoles = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const auditEndpoint = 'https://registry.npmjs.org/-/npm/v1/security/advisories/bulk';
 const dataFile = name => new URL(`../${name}`, import.meta.url);
@@ -164,7 +164,7 @@ const exceptionKey = ({ name, version, id }) => `${name}@${version} npm:${id}`;
 async function verifyReview({ review, marker }, fetcher = fetch) {
   const [, pull, reviewId] = reviewLink.exec(review);
   const token = process.env.GITHUB_TOKEN;
-  const response = await fetcher(`https://api.github.com/repos/KartikeyAI/mayura/pulls/${pull}/reviews/${reviewId}`, {
+  const response = await fetcher(`https://api.github.com/repos/mayurajs/mayura/pulls/${pull}/reviews/${reviewId}`, {
     headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
     redirect: 'error',
     signal: AbortSignal.timeout(30_000),

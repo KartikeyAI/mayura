@@ -14,7 +14,7 @@ existing React app and connect it to your own backend. [Try the interactive work
 Clone v1.4.0 and run the example with Node 24.14.1 or a later supported 24.x version and pnpm 10.17.1.
 
 ```sh
-git clone --branch v1.4.0 --single-branch https://github.com/KartikeyAI/mayura.git mayura-workspace
+git clone --branch v1.4.0 --single-branch https://github.com/mayurajs/mayura.git mayura-workspace
 cd mayura-workspace
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build

@@ -130,7 +130,7 @@ const redact = pipelineGuard('pii.redact', createPipeline({ processors: [redactP
 
 `redactPII` is a heuristic safety net, not complete PII detection or a compliance guarantee. It can miss unusual
 formats and can flag long digit strings that are not phone numbers. The
-[support-agent starter](https://github.com/KartikeyAI/mayura/blob/main/packages/cli/starters/support-agent/src/guardrails.ts)
+[support-agent starter](https://github.com/mayurajs/mayura/blob/main/packages/cli/starters/support-agent/src/guardrails.ts)
 shows a sturdier setup:
 
 1. A custom processor redacts payment card numbers (checked with the Luhn algorithm), then `redactPII` handles emails

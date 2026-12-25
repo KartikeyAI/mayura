@@ -44,7 +44,7 @@ function validatedArchive(entry, name, version, archiveBytes, filenames) {
   assert.equal(sha256(bytes), entry.sha256, `Archive changed: ${name}`);
   const pkg = packageManifest(bytes);
   assert.equal(pkg.name, name); assert.equal(pkg.version, version);
-  assert.equal(pkg.repository?.url, 'git+https://github.com/KartikeyAI/mayura.git');
+  assert.equal(pkg.repository?.url, 'git+https://github.com/mayurajs/mayura.git');
   assert.equal(pkg.private, undefined); assert.equal(pkg.scripts, undefined);
   assert.deepEqual(pkg.publishConfig, { access: 'public', provenance: true }, 'Archive cannot override the registry, tag or publication settings.');
   return { pkg, integrity: archiveIntegrity(bytes) };
@@ -147,13 +147,13 @@ export const FULL_QUALIFICATION_JOBS = Object.freeze([
 function assertPublishSource(context, events) {
   assert(events.includes(context.event), 'Unsupported publishing event.');
   assert.equal(context.ref, 'refs/heads/main');
-  assert.equal(context.workflowRef, 'KartikeyAI/mayura/.github/workflows/release.yml@refs/heads/main');
+  assert.equal(context.workflowRef, 'mayurajs/mayura/.github/workflows/release.yml@refs/heads/main');
 }
 
 function matchesMainQualification(run, sourceCommit) {
   return run?.name === 'Mayura qualification' && run.path === '.github/workflows/ci.yml'
     && ['push', 'workflow_dispatch'].includes(run.event) && run.head_branch === 'main' && run.head_sha === sourceCommit
-    && run.head_repository?.full_name === 'KartikeyAI/mayura' && run.status === 'completed' && run.conclusion === 'success';
+    && run.head_repository?.full_name === 'mayurajs/mayura' && run.status === 'completed' && run.conclusion === 'success';
 }
 
 function hasFullQualification(jobs) {

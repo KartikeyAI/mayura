@@ -16,16 +16,16 @@ starters. CI stages and checks the full inventory, including an offline install 
 ## V1.2 released
 
 **1.2.0 was published on 2026-10-23** for `mayura` and all 105 `@mayurajs/*` extensions under `latest`.
-The [stable release workflow](https://github.com/KartikeyAI/mayura/actions/runs/39934428405) succeeded through
+The [stable release workflow](https://github.com/mayurajs/mayura/actions/runs/39934428405) succeeded through
 `release.yml` and the protected `release` environment using npm trusted publishing, with **106 OIDC uploads accepted**.
 All 106 public versions were independently checked against the saved archives for SHA-512 integrity, provenance
 and `latest=1.2.0`. Every existing `next` tag was preserved, including the 22-package `1.2.0-rc.1` channel; packages
 without a `next` tag still have none. This supersedes the earlier 22-package OIDC evidence and 84 configuration-only checks.
 
-The [39-job main qualification](https://github.com/KartikeyAI/mayura/actions/runs/39928903180) and
-[full 106-package rehearsal](https://github.com/KartikeyAI/mayura/actions/runs/39932634159) passed at the published
+The [39-job main qualification](https://github.com/mayurajs/mayura/actions/runs/39928903180) and
+[full 106-package rehearsal](https://github.com/mayurajs/mayura/actions/runs/39932634159) passed at the published
 source, `ac32daa412d7209066530cfdc9542d820d054b86`. The
-[v1.2.0 tag and stable GitHub Release](https://github.com/KartikeyAI/mayura/releases/tag/v1.2.0) identify that commit.
+[v1.2.0 tag and stable GitHub Release](https://github.com/mayurajs/mayura/releases/tag/v1.2.0) identify that commit.
 The `release-all-1.2.0` workflow artifact retains the source-bound archives, publication receipt, qualification,
 450-component SBOM and release notes. See the [V1.2 validation status](docs/guides/release-readiness.md) for evidence
 scope and the experimental AG-UI/RAG, external-service and browser limitations that remain after publication.
@@ -33,10 +33,10 @@ scope and the experimental AG-UI/RAG, external-service and browser limitations t
 ## V1.2.1 released
 
 **1.2.1 was published on November 23, 2026** for `mayura` and all 105 extensions under `latest`.
-The [main qualification](https://github.com/KartikeyAI/mayura/actions/runs/45084310737),
-[full rehearsal](https://github.com/KartikeyAI/mayura/actions/runs/45087206578) and
-[protected publication](https://github.com/KartikeyAI/mayura/actions/runs/45088101597) succeeded on the source
-identified by [the v1.2.1 release](https://github.com/KartikeyAI/mayura/releases/tag/v1.2.1). All 106 npm archives
+The [main qualification](https://github.com/mayurajs/mayura/actions/runs/45084310737),
+[full rehearsal](https://github.com/mayurajs/mayura/actions/runs/45087206578) and
+[protected publication](https://github.com/mayurajs/mayura/actions/runs/45088101597) succeeded on the source
+identified by [the v1.2.1 release](https://github.com/mayurajs/mayura/releases/tag/v1.2.1). All 106 npm archives
 and provenance records were verified. All 22 existing `next` tags were preserved.
 
 See the [qualified Modal and Pinecone RAG profile](docs/guides/rag-production.md) for the scope of the Loki v28 evidence.
@@ -182,7 +182,7 @@ pushed, tagged or published.
 
 1. **npm trusted publishers.** Use an npm account with package write access and two-factor authentication enabled.
    Configure [trusted publishing](https://docs.npmjs.com/trusted-publishers/) separately for `mayura` and every
-   published `@mayurajs/*` extension: GitHub owner `KartikeyAI`, repository `mayura`, workflow filename `release.yml`,
+   published `@mayurajs/*` extension: GitHub owner `mayurajs`, repository `mayura`, workflow filename `release.yml`,
    environment `release`. Enable direct publishing, not only staged publishing. Names are case-sensitive.
    The release job uses GitHub OIDC (`id-token: write`) on a GitHub-hosted runner; no `NPM_TOKEN` repository secret
    or user-supplied `NODE_AUTH_TOKEN` is needed. Node 24.14.1 includes an npm version above the OIDC minimum

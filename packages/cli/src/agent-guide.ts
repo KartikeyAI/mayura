@@ -8,7 +8,7 @@ export function agentGuide(options: { readonly kind: 'starter' | 'template'; rea
   return [
     '# AGENTS.md',
     '',
-    'This project is built with [Mayura](https://github.com/KartikeyAI/mayura) (`mayura` on npm), a TypeScript framework',
+    'This project is built with [Mayura](https://github.com/mayurajs/mayura) (`mayura` on npm), a TypeScript framework',
     'for AI agents, typed tools and durable workflows.',
     '',
     '## Mayura documentation',

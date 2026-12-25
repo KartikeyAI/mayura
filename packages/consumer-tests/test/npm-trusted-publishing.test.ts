@@ -6,7 +6,7 @@ const argv = process.argv;
 const exitCode = process.exitCode;
 let trust: unknown[];
 const publisher = {
-  type: 'github', repository: 'KartikeyAI/mayura', file: 'release.yml', environment: 'release',
+  type: 'github', repository: 'mayurajs/mayura', file: 'release.yml', environment: 'release',
   permissions: ['createPackage'],
 };
 
@@ -49,7 +49,7 @@ describe('npm trusted publishing setup', () => {
     await run('--apply');
     const commands = spawn.mock.calls.map((call) => call[1] as string[]);
     expect(commands.find((args) => args.includes('github'))).toEqual(expect.arrayContaining([
-      '@mayurajs/provider-openai', '--repository', 'KartikeyAI/mayura', '--file', 'release.yml',
+      '@mayurajs/provider-openai', '--repository', 'mayurajs/mayura', '--file', 'release.yml',
       '--environment', 'release', '--allow-publish', '--yes',
     ]));
     expect(commands.filter((args) => args.includes('list'))).toHaveLength(2);
