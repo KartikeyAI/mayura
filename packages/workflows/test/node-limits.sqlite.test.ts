@@ -213,20 +213,24 @@ describe('larger workflow graphs on durable SQLite storage', () => {
         ...authority,
         workerId: 'lost-worker',
         limit: 1,
-        leaseMs: 1_000,
+        // Inspecting and starting a 129-job aggregate can take seconds on a busy runner.
+        leaseMs: 30_000,
       });
       owned = await store.workflows.inspect(authority);
-      await store.workflows.start({
+      const started = await store.workflows.start({
         ...authority,
         expectedVersion: owned.record.version,
         commandId: 'start',
         claim: claimed!.claim,
         input: 3,
       });
+      expect(started.status).toBe('started');
+      // Start the short expiry window only after SQLite has persisted the start marker.
+      const lost = await store.workflows.renew({ ...authority, claim: claimed!.claim, leaseMs: 1_000 });
       execute(3); // The external write happened, but the worker died before recording its receipt.
       await runtime.close();
       await store.close();
-      await new Promise((resolve) => setTimeout(resolve, 1_100));
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, lost.leaseUntilMs - Date.now() + 100)));
       store = fixture.reopen() as ScheduledWorkflowAggregateStore;
       await store.initialize();
       runtime = open();
