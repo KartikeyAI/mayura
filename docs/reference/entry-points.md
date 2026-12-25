@@ -91,6 +91,7 @@ validator works too.
 
 | Entry point | What it is for | Key exports | Needs |
 |---|---|---|---|
+| `mayura/governance` | [Governance evidence](../guides/enterprise-governance.md) and offline review. | `createGovernanceRecorder`, `createGovernanceSnapshot`, `buildEvidenceBundle`, `verifyEvidenceBundle` | a store for capture |
 | `mayura/workflows` | Durable workflows of tool steps and joins, workers, leadership, fleet control and in-flight migrations. | `defineWorkflow`, `createScheduledWorkflowRuntime`, `createWorkflowWorker`, `createWorkflowLeadership`, `defineWorkflowMigration` | a storage adapter |
 | `mayura/workflows/lifecycle` | Workflows with agent steps, human steps, timers and signals. | `defineWorkflowLifecycle`, `createWorkflowLifecycleRuntime`, `createWorkflowLifecycleHost`, `agentStep`, `fanOut`, `schemaDigest` | a storage adapter |
 | `mayura/workflows/sagas` | Sequential steps with reverse compensation. | `defineWorkflowSaga`, `createWorkflowSagaRuntime` | a storage adapter |

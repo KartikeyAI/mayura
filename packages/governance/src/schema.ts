@@ -1,0 +1,149 @@
+import { MayuraError, jsonValue, type JsonObject } from '@mayura/core';
+import { sha256Hex } from '@mayura/core/host';
+import { z } from 'zod';
+
+export function check(condition: unknown): asserts condition {
+  if (!condition) throw new MayuraError('INVALID_INPUT', 'Invalid or inconsistent governance evidence.');
+}
+export function conflict(): never {
+  throw new MayuraError('CONFLICT', 'Governance source conflict. Inspect the registered source.');
+}
+export function cancelled(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new MayuraError('CANCELLED', 'Governance operation cancelled.');
+}
+export const limit = 16_777_216;
+export function plain(value: unknown, maxBytes = limit) {
+  return jsonValue(value, { maxBytes, maxNodes: 600_000, maxDepth: 20 });
+}
+export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  check(result.success);
+  return result.data;
+}
+export function canonical(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (!value || typeof value !== 'object') return JSON.stringify(value);
+  const fields = value as JsonObject;
+  return '{' + Object.keys(fields).sort().map(k => JSON.stringify(k) + ':' + canonical(fields[k])).join(',') + '}';
+}
+export const hash = (value: unknown) => sha256Hex(canonical(value));
+export const ref = z.string().regex(/^[a-f0-9]{64}$/);
+export const time = z.string().refine(t => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(t)
+  && Number.isFinite(Date.parse(t)) && new Date(t).toISOString() === t);
+export const count = z.int().nonnegative();
+const execution = z.enum(['not_started','succeeded','failed','unknown']);
+const outcome = z.enum(['succeeded','failed','blocked','cancelled','outcome_unknown']);
+export const lifecycle = z.enum([
+  'lifecycle.run.created','lifecycle.run.completed','lifecycle.run.waiting','lifecycle.run.paused',
+  'lifecycle.run.resumed','lifecycle.run.cancelled','lifecycle.run.recovery_required',
+  'lifecycle.step.dispatching','lifecycle.step.completed','lifecycle.step.failed','lifecycle.step.blocked',
+  'lifecycle.step.abandoned','lifecycle.step.skipped','lifecycle.step.bypassed','lifecycle.effect.receipt',
+  'lifecycle.approval.requested','lifecycle.approval.resolved','lifecycle.approval.expired',
+  'lifecycle.human.requested','lifecycle.human.responded','lifecycle.human.invalid','lifecycle.human.timed_out',
+  'lifecycle.signal.received','lifecycle.signal.invalid','lifecycle.signal.delivered','lifecycle.signal.timed_out',
+  'lifecycle.signal.waiting','lifecycle.timer.fired','lifecycle.timer.invalid','lifecycle.timer.scheduled'
+]);
+const counter = z.strictObject({ produced: count, delivered: count, failed: count, timedOut: count,
+  cancelled: count, dropped: count, inFlight: count });
+export const sources = z.enum(['lifecycle','run','authorization','recording','relay','operator']);
+export const reasons = z.enum(['compaction','unsupported','observer_loss','missing_history','unknown_baseline',
+  'reset','unobserved','truncated','missing_outcome','unavailable','undated','open_period','window','missing_source',
+  'unbounded','delivery_loss','in_flight','unknown_policy','missing_identity']);
+const base = {
+  schema: z.literal(1), scope: ref, source: ref, origin: ref, id: ref, position: count.nullable(),
+  captured: time, occurred: time.nullable(), run: ref.nullable(), subject: ref.nullable()
+};
+const fact = <K extends string, C extends string, T extends z.ZodRawShape>(kind: K, provenance: C, data: T) =>
+  z.strictObject({ ...base, kind: z.literal(kind), provenance: z.literal(provenance), data: z.strictObject(data) });
+export const eventSchema = z.discriminatedUnion('kind', [
+  fact('authorization','observation',{ action: ref, resource: ref, resourceKind: z.enum(['agent','tool','run','workflow',
+    'thread','memory','rag_document','human_request','server']), effect: z.enum(['allow','deny']),
+    reason: z.enum(['allowed','no_match','explicit_deny','scope_mismatch','permission_denied','invalid_request',
+      'unavailable','cancelled','limit_exceeded']), rule: ref.nullable(), policyVersion: ref }),
+  fact('delivery','observation',{ start: time, baseline: counter.nullable(), end: counter }),
+  fact('lifecycle','durable',{ event: lifecycle, node: ref.nullable(), call: ref.nullable(),
+    approvalDigest: ref.nullable(), outcome: outcome.nullable(), execution: execution.nullable(),
+    code: z.enum(['INVALID_INPUT','PERMISSION_DENIED','BUDGET_EXCEEDED']).nullable() }),
+  fact('migration','durable',{ migration: ref, fromDefinition: ref, toDefinition: ref }),
+  fact('relay','observation',{ stage: z.enum(['onWait','onResume','onApprovalRequested','onApprovalResolved',
+    'afterExecution','onError','onCancel','onBlocked','onFinally']), sequence: count }),
+  fact('approval','durable',{ call: ref, tool: ref, decision: z.enum(['approved','rejected','expired']) }),
+  fact('run','durable',{ outcome }),
+  fact('receipt','durable',{ call: ref, tool: ref, execution, disclosure: z.enum(['released','withheld']) }),
+  fact('reconciliation','durable',{ effect: execution, evidence: ref, command: ref }),
+  fact('runtime','durable',{ event: z.enum(['run.started','history.applied','model.started','model.completed',
+    'tool.started','tool.completed','hook.started','hook.completed','step.started','step.completed',
+    'delegate.started','delegate.completed','run.completed','output.delta','output.withheld','approval.requested',
+    'run.paused','run.resumed']), model: ref.nullable(), call: ref.nullable(), tool: ref.nullable(), outcome: outcome.nullable() }),
+  fact('gap','observation',{ reason: reasons, from: count.nullable(), to: count.nullable() }),
+  fact('test','test',{ revision: ref, environment: z.enum(['local','ci','staging','production']),
+    suite: ref, result: z.enum(['passed','failed']), synthetic: z.boolean() }),
+  fact('deployment','declaration',{ revision: ref, approval: ref, environment: z.enum(['staging','production']) })
+]);
+export type GovernanceEvent = z.infer<typeof eventSchema>;
+export type Payload = PickFields<GovernanceEvent>;
+type PickFields<E> = E extends GovernanceEvent ? Pick<E,'kind'|'provenance'|'data'> : never;
+export const bound = z.strictObject({ source: ref, type: sources, run: ref.nullable(), start: time.nullable(),
+  end: time.nullable(), cursor: count, count, highWater: count.nullable(), definition: ref.nullable(),
+  version: ref.nullable(), issues: z.array(reasons).max(32) });
+export const header = z.strictObject({ schema: z.literal(1), scope: ref, keyVersion: ref, exporter: ref,
+  asOf: time, sources: z.array(bound).max(128) });
+export const snapshot = header.extend({ events: z.array(eventSchema).max(12000) });
+export type GovernanceSnapshot = z.infer<typeof snapshot>;
+export const eventId = (e: Pick<GovernanceEvent,'scope'|'source'|'origin'|'kind'>) =>
+  hash([1,e.scope,e.source,e.origin,e.kind]);
+export const allowed: Record<z.infer<typeof sources>, readonly GovernanceEvent['kind'][]> = {
+  lifecycle: ['lifecycle','migration'], run: ['runtime','approval'], relay: ['relay'],
+  authorization: ['authorization','delivery'], recording: ['run','approval','receipt','reconciliation'],
+  operator: ['test','deployment']
+};
+
+/** The same validator handles persisted rows, exported snapshots and offline evidence. */
+export function validate(input: unknown, subset = false): GovernanceSnapshot {
+  const s = parse(snapshot, plain(input));
+  const bounds = new Map(s.sources.map(b => [b.source,b]));
+  check(bounds.size === s.sources.length);
+  const ids = new Set<string>(), last = new Map<string,number>(), totals = new Map<string,number>();
+  for (const e of s.events) {
+    const b = bounds.get(e.source);
+    check(b && e.scope === s.scope && e.id === eventId(e) && !ids.has(e.id) && e.captured <= s.asOf
+      && (!e.occurred || e.occurred <= s.asOf) && (e.kind === 'gap' || allowed[b.type].includes(e.kind)));
+    if (e.kind !== 'receipt') check(e.run === b.run);
+    else check(e.run);
+    if (e.kind === 'authorization') check(e.subject && (e.data.effect === 'allow') === (e.data.reason === 'allowed'));
+    if (e.kind === 'lifecycle') {
+      const d = e.data;
+      check((d.event === 'lifecycle.approval.requested') === !!d.approvalDigest
+        && (d.event === 'lifecycle.approval.resolved') === !!e.subject
+        && (d.event === 'lifecycle.effect.receipt') === !!d.execution
+        && (d.event === 'lifecycle.step.dispatching') === !!d.call
+        && (d.event.startsWith('lifecycle.run.') === !d.node));
+    }
+    if (e.kind === 'delivery') check(e.occurred && e.data.start <= e.occurred);
+    if (e.kind === 'migration' || e.kind === 'test' || e.kind === 'deployment' || e.kind === 'reconciliation') check(e.subject);
+    if (e.kind === 'lifecycle') {
+      const d = e.data;
+      check(!d.outcome || d.event === 'lifecycle.step.completed' || d.event === 'lifecycle.run.completed');
+      check(!d.code || d.event === 'lifecycle.step.blocked' || d.event === 'lifecycle.step.failed');
+    }
+    if (e.kind === 'gap') check(e.data.from === null ? e.data.to === null : e.data.to !== null && e.data.from <= e.data.to);
+    if (b.type === 'lifecycle' || b.type === 'run') {
+      const previous = last.get(b.source) ?? 0;
+      check(e.position && e.position > previous && e.position <= b.cursor);
+      if (!subset) check(e.position === previous + 1 || (e.kind === 'gap' && e.data.from === previous + 1 && e.data.to === e.position));
+      last.set(b.source,e.position);
+    } else check(e.position === null);
+    ids.add(e.id);
+    totals.set(e.source,(totals.get(e.source) ?? 0)+1);
+  }
+  for (const b of s.sources) {
+    check(['lifecycle','recording','run','relay'].includes(b.type) === !!b.run);
+    if (b.type !== 'lifecycle') check(!b.definition && !b.version);
+    if (b.type !== 'lifecycle' && b.type !== 'run') check(b.highWater === null);
+    check((b.start === null || b.start <= (b.end ?? s.asOf)) && (!b.end || b.end <= s.asOf)
+      && (b.highWater === null || b.cursor <= b.highWater)
+      && (subset ? (totals.get(b.source) ?? 0) <= b.count : (totals.get(b.source) ?? 0) === b.count)
+      && (subset || (last.get(b.source) ?? 0) === b.cursor));
+  }
+  return s;
+}

@@ -70,6 +70,14 @@ if (shard.index === 1) {
   assert.match(String(missing['./storage-sqlite']), /ERR_MODULE_NOT_FOUND/u, 'storage-sqlite should need its optional peer.');
   const bin = join(light, 'node_modules', 'mayura', manifest.bin.mayura);
   assert.match((await run([bin, '--help'], light)).stdout, /mayura <command>/u);
+  assert.match((await run([bin, 'governance', '--help'], light)).stdout, /governance verify/u);
+  const governanceProbe = join(light,'governance.mjs');
+  await writeFile(governanceProbe, "import { verifyEvidenceBundle } from 'mayura/governance'; if (verifyEvidenceBundle({}).valid) throw Error();");
+  await run([governanceProbe],light);
+  await writeFile(join(light,'snapshot.json'), JSON.stringify({schema:1,scope:'a'.repeat(64),keyVersion:'b'.repeat(64),
+    exporter:'c'.repeat(64),asOf:'2027-01-01T00:00:00.000Z',sources:[],events:[]}));
+  await run([bin,'governance','export','--input','snapshot.json','--period','2026-Q4','--framework','iso-42001','--output','evidence'],light);
+  assert.equal(JSON.parse((await run([bin,'governance','verify','--input','evidence'],light)).stdout).status,'partial');
   assert.equal((await run([bin, '--version'], light)).stdout.trim(), manifest.version, 'mayura --version must print the package version.');
   const starters = JSON.parse((await run([bin, 'starters'], light)).stdout);
   assert.deepEqual(starters.starters.map(starter => starter.name), [...STARTER_NAMES]);

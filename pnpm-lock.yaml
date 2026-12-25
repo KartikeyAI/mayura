@@ -1447,6 +1447,9 @@ importers:
       '@mayura/core':
         specifier: workspace:*
         version: link:../core
+      '@mayura/governance':
+        specifier: workspace:*
+        version: link:../governance
 
   packages/cli/starters/approval-workflow:
     dependencies:
@@ -1939,6 +1942,24 @@ importers:
         specifier: workspace:*
         version: link:../tools
 
+  packages/governance:
+    dependencies:
+      '@mayura/core':
+        specifier: workspace:*
+        version: link:../core
+      '@mayura/observability':
+        specifier: workspace:*
+        version: link:../observability
+      '@mayura/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      '@mayura/storage-contracts':
+        specifier: workspace:*
+        version: link:../storage-contracts
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
   packages/guardrails:
     dependencies:
       '@mayura/core':
@@ -2069,6 +2090,9 @@ importers:
       '@mayura/files':
         specifier: workspace:*
         version: link:../files
+      '@mayura/governance':
+        specifier: workspace:*
+        version: link:../governance
       '@mayura/guardrails':
         specifier: workspace:*
         version: link:../guardrails

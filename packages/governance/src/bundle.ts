@@ -1,0 +1,172 @@
+import { sha256Hex, utf8ByteLength } from '@mayura/core/host';
+import { canonical, check, header, limit, parse, plain, validate, type GovernanceEvent, type GovernanceSnapshot } from './schema.js';
+
+export const evidenceFiles = Object.freeze(['manifest.json','events.ndjson','gaps.json','controls.json','tests.json',
+  'summary.md','inventory.json','policies.ndjson'] as const);
+export type EvidenceBundle = Readonly<Record<typeof evidenceFiles[number],string>>;
+export type EvidenceVerification = { status:'valid'|'partial'; valid:true; gaps:number; events:number } |
+  { status:'invalid'; valid:false };
+export interface ReviewOptions { readonly framework:'iso-42001'; readonly period:string }
+
+const checks = {
+  compaction:'Recover the indicated range from protected backups.',
+  unsupported:'Review the source version and add a reviewed projection.',
+  observer_loss:'Check observer drops against durable history.',
+  missing_history:'Restore source access and resume after the last committed cursor.',
+  unknown_baseline:'Retain the instance baseline at startup.',
+  reset:'Register a new instance at each counter reset.',
+  unobserved:'Obtain the missing observation interval.',
+  truncated:'Continue collection until the source bound is reached.',
+  missing_outcome:'Check the original step and provider outcome.',
+  unavailable:'Restore the collector and confirm custody.',
+  undated:'Verify occurrence time at the producer before attributing a period.',
+  open_period:'Repeat after the quarter closes.',
+  window:'Obtain the remaining part of the quarter.',
+  missing_source:'Check the authorized population and source registration.',
+  unbounded:'Obtain an authoritative high-water mark.',
+  delivery_loss:'Compare delivery counters with retained observations. A timeout can race persistence.',
+  in_flight:'Flush deliveries and check the sink again.',
+  unknown_policy:'Review effective policy and version records.',
+  missing_identity:'Check the verified actor at the producer.'
+} as const;
+type Issue = keyof typeof checks;
+function quarter(options: ReviewOptions) {
+  const o = plain(options,256) as unknown as ReviewOptions;
+  check(o && o.framework === 'iso-42001' && Object.keys(o).length === 2
+    && typeof o.period === 'string' && /^[1-9]\d{3}-Q[1-4]$/.test(o.period));
+  const year = Number(o.period.slice(0,4)), month = (Number(o.period.at(-1))-1)*3;
+  check(year < 9999);
+  return {period:o.period,start:new Date(Date.UTC(year,month,1)).toISOString(),end:new Date(Date.UTC(year,month+3,1)).toISOString()};
+}
+const line = (value:unknown) => canonical(value)+'\n';
+const ndjson = (rows:unknown[]) => rows.map(line).join('');
+const compare = (a:string,b:string) => a === b ? 0 : a < b ? -1 : 1;
+const isException = (e:GovernanceEvent) => e.kind === 'reconciliation' ||
+  ('execution' in e.data && ['failed','unknown'].includes(e.data.execution ?? '')) ||
+  ('outcome' in e.data && ['failed','outcome_unknown','blocked'].includes(e.data.outcome ?? '')) ||
+  (e.kind === 'lifecycle' && ['lifecycle.step.abandoned','lifecycle.step.blocked','lifecycle.step.failed'].includes(e.data.event));
+
+// Candidate associations. No assertion of applicability, conformance or operating effectiveness.
+function controls(events:GovernanceEvent[],partial:boolean) {
+  const observed = (available:boolean) => !available ? 'missing' : partial ? 'partial' : 'observed';
+  return { edition:'ISO/IEC 42001:2023', revision:1, review:'pending_authorized_review', associations:[
+    {id:'A.6.2.8',question:'Which actions can we reconstruct?', files:['events.ndjson','gaps.json'],
+      status:observed(events.some(e=>e.kind === 'receipt' || e.kind === 'lifecycle' || e.kind === 'runtime')),
+      limitation:'Intent does not establish execution.', responsibility:'Specify logging, protection and retention.'},
+    {id:'A.6.2.6',question:'Which failures or unsettled effects need investigation?', files:['events.ndjson','gaps.json'],
+      status:observed(events.some(isException) || partial), limitation:'Absence of failures cannot establish successful monitoring.',
+      responsibility:'Set thresholds, investigate incidents and reconcile with providers.'},
+    {id:'A.6.2.4',question:'Which behaviors have test results?', files:['tests.json'],
+      status:observed(events.some(e=>e.kind === 'test')), limitation:'Synthetic results cannot establish production behavior.',
+      responsibility:'Check revision and environment against acceptance criteria.'},
+    {id:'A.6.2.7',question:'Which technical records are available?', files:['inventory.json','policies.ndjson'],
+      status:'missing',limitation:'Declarations are supplied by the host.',responsibility:'Review documentation and control distribution.'},
+    {id:'A.6.2.5',question:'Which deployment did a reviewer approve?',files:['events.ndjson'],selector:'deployment',
+      status:observed(events.some(e=>e.kind === 'deployment')), limitation:'Workflow approvals establish no deployment authority.',
+      responsibility:'Validate the deployment and its approval independently.'}
+  ]};
+}
+
+function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
+  const {events:all,...provenance} = s;
+  const {period,start,end} = quarter(options);
+  const issues: {source:string|null; reason:Issue; from:number|null; to:number|null; next:string; effect:string}[] = [];
+  const gap = (source:string|null,reason:Issue,from:number|null=null,to:number|null=null) =>
+    issues.push({source,reason,from,to,next:checks[reason],effect:'Coverage or interpretation is incomplete.'});
+  if (s.asOf < end) gap(null,'open_period');
+  if (!s.sources.length) gap(null,'missing_source');
+  const events:GovernanceEvent[] = [], undated:GovernanceEvent[] = [], windows:GovernanceEvent[] = [];
+  const ordered = [...all].sort((a,b)=>compare(a.source,b.source) || (a.position ?? 0)-(b.position ?? 0)
+    || compare(a.captured,b.captured) || compare(a.id,b.id));
+  const selected = ordered.filter(e=>e.occurred === null || (e.occurred >= start && e.occurred < end)
+    || (e.kind === 'delivery' && e.data.start < end && e.occurred >= start));
+  for (const b of s.sources.sort((a,b)=>compare(a.source,b.source))) {
+    for (const issue of b.issues) gap(b.source,issue);
+    if (!b.start || b.start > start || !b.end || b.end < end) gap(b.source,'window');
+    if (b.highWater === null) gap(b.source,'unbounded');
+    else if (b.cursor < b.highWater) gap(b.source,'truncated',b.cursor+1,b.highWater);
+    if (b.type === 'authorization') {
+      let next = start;
+      for (const e of selected.filter(e=>e.source === b.source && e.kind === 'delivery')) {
+        if (e.kind !== 'delivery' || !e.occurred) continue;
+        if (e.data.start > next) gap(b.source,'unobserved');
+        if (e.occurred > next) next = e.occurred;
+        const {baseline:before,end:after} = e.data;
+        if (!before) gap(b.source,'unknown_baseline');
+        else if (Object.entries(before).some(([k,v])=>k !== 'inFlight' && after[k as keyof typeof after] < v)) gap(b.source,'reset');
+        if (after.inFlight || before?.inFlight) gap(b.source,'in_flight');
+        if (['failed','timedOut','dropped','cancelled'].some(k=>after[k as keyof typeof after] > (before?.[k as keyof typeof after] ?? 0)))
+          gap(b.source,'delivery_loss');
+      }
+      if (next < end) gap(b.source,'unobserved');
+    }
+  }
+  for (const e of selected) {
+    if (e.occurred === null) { undated.push(e); gap(e.source,'undated',e.position,e.position); }
+    else if (e.occurred >= end) windows.push(e);
+    else events.push(e);
+    if (e.kind === 'gap') gap(e.source,e.data.reason,e.data.from,e.data.to);
+    if (e.kind === 'lifecycle' && e.data.event === 'lifecycle.step.completed' && !e.data.outcome)
+      gap(e.source,'missing_outcome',e.position,e.position);
+    if (e.kind === 'approval' && e.data.decision !== 'expired' && !e.subject) gap(e.source,'missing_identity');
+  }
+  const tests = events.filter(e=>e.kind === 'test');
+  const counts = {events:events.length,gaps:issues.length,undated:undated.length,tests:tests.length,
+    exceptions:events.filter(isException).length, withheld:events.filter(e=>e.kind === 'receipt' && e.data.disclosure === 'withheld').length,
+    unknown:events.filter(e=>('outcome' in e.data && e.data.outcome === 'outcome_unknown') ||
+      ('execution' in e.data && e.data.execution === 'unknown')).length};
+  const coverage = issues.length ? 'partial' : 'no_known_gaps_in_declared_scope';
+  const files = {
+    'events.ndjson':ndjson(events),'gaps.json':line({issues,undated,windows}),
+    'tests.json':line({status:tests.length ? 'supplied':'unavailable',synthetic:tests.filter(e=>e.data.synthetic),
+      other:tests.filter(e=>!e.data.synthetic)}),
+    'controls.json':line(controls(events,!!issues.length)),
+    'inventory.json':line({status:'unavailable'}),'policies.ndjson':'',
+    'summary.md':[
+      '# Governance review', '', 'Scope '+s.scope+' for '+period+' as of '+s.asOf+'.',
+      'Coverage '+coverage+'. Only registered sources are represented.',
+      counts.events+' dated facts, '+counts.gaps+' gaps, '+counts.undated+' undated facts.',
+      counts.exceptions+' exception or reconciliation facts, '+counts.unknown+' unknown outcomes, '+counts.withheld+' withheld results.',
+      ...[...new Set(events.map(e=>e.kind))].sort().map(k=>'- '+k+' '+events.filter(e=>e.kind===k).length),
+      '', ...undated.length ? ['Undated facts include '+undated.filter(e=>e.kind==='receipt' && e.data.disclosure==='withheld').length+' withheld receipts. See gaps.json.'] : [],
+      'Review gaps.json and controls.json. Check policy, approvals, actual effects, retention and applicability independently.',
+      'Run mayura governance verify --input ./evidence and compare the manifest with a separately trusted copy.',
+      'These checks establish internal consistency only. No certification or compliance conclusion.',''
+    ].join('\n')
+  };
+  const manifest = {format:1,tool:'mayura/governance-v1',framework:'iso-42001',mapping:1,redaction:'opaque-v1',
+    period,start,end,provenance,counts,coverage,inventory:'unavailable',policies:'unavailable',
+    limitations:['registered_sources_only','per_source_bounds','unsigned_manifest','no_compliance_assessment'],
+    files:Object.fromEntries(Object.entries(files).map(([key,value])=>[key,{sha256:sha256Hex(value),bytes:utf8ByteLength(value)}]))};
+  const bundle = {'manifest.json':line(manifest),...files};
+  check(Object.values(bundle).reduce((n,v)=>n+utf8ByteLength(v),0)<=limit);
+  return Object.freeze(bundle);
+}
+
+/** Build from an already authorized snapshot. No calls to services or application code. */
+export function buildEvidenceBundle(input:unknown,options:ReviewOptions):EvidenceBundle {
+  return render(validate(input),options);
+}
+function decode(s:string) {
+  return plain(JSON.parse(s));
+}
+/** Verify by reconstructing every canonical byte, including the derived review map and manifest. */
+export function verifyEvidenceBundle(input:unknown):EvidenceVerification {
+  try {
+    const files = plain(input,limit*3) as unknown as EvidenceBundle;
+    check(Object.keys(files).length === evidenceFiles.length && evidenceFiles.every(k=>typeof files[k] === 'string')
+      && Object.values(files).reduce((n,v)=>n+utf8ByteLength(v),0)<=limit);
+    const m = decode(files['manifest.json']) as unknown as {provenance:unknown;period:string;counts:{gaps:number;events:number}};
+    const context = parse(header,m.provenance);
+    const g = decode(files['gaps.json']) as unknown as {undated:GovernanceEvent[];windows:GovernanceEvent[]};
+    const lines = files['events.ndjson'].split('\n');
+    check(lines.length <= 12001 && lines.pop() === '');
+    check(Array.isArray(g.undated) && Array.isArray(g.windows));
+    const events = [...lines.map(decode),...g.undated,...g.windows] as GovernanceEvent[];
+    const safe = validate({...context,events},true);
+    safe.events.sort((a,b)=>compare(a.source,b.source) || (a.position ?? 0)-(b.position ?? 0));
+    const expected = render(safe,{framework:'iso-42001',period:m.period});
+    check(evidenceFiles.every(k=>expected[k] === files[k]));
+    return {valid:true,status:m.counts.gaps ? 'partial':'valid',gaps:m.counts.gaps,events:m.counts.events};
+  } catch { return {valid:false,status:'invalid'}; }
+}

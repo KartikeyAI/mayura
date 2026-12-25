@@ -49,6 +49,7 @@
   },
   "dependencies": {
     "@clack/prompts": "1.8.1",
+    "@mayura/governance": "workspace:*",
     "@mayura/core": "workspace:*"
   }
 }

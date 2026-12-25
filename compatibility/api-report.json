@@ -2911,6 +2911,60 @@
         "declaration": "0cc423973290db75"
       }
     },
+    "@mayura/governance": {
+      "buildEvidenceBundle": {
+        "kind": "function",
+        "declaration": "3c5eb98c6d34c1f0"
+      },
+      "createGovernanceRecorder": {
+        "kind": "function",
+        "declaration": "943a88ef748183bd"
+      },
+      "createGovernanceSnapshot": {
+        "kind": "function",
+        "declaration": "a641fdfc7cbce7a5"
+      },
+      "EvidenceBundle": {
+        "kind": "type",
+        "declaration": "f8620c92195c6bb1"
+      },
+      "evidenceFiles": {
+        "kind": "const",
+        "declaration": "1fbf2baa00ab56f3"
+      },
+      "EvidenceVerification": {
+        "kind": "type",
+        "declaration": "68ba4da073e8d6fe"
+      },
+      "GovernanceEvent": {
+        "kind": "type",
+        "declaration": "5891f34931028d4a"
+      },
+      "GovernanceOptions": {
+        "kind": "interface",
+        "declaration": "4d513e6c8bc68a59"
+      },
+      "GovernanceRecorder": {
+        "kind": "interface",
+        "declaration": "dcd2f2022b1696a0"
+      },
+      "GovernanceSnapshot": {
+        "kind": "type",
+        "declaration": "051e73782978ca35"
+      },
+      "GovernanceSource": {
+        "kind": "type",
+        "declaration": "6622efc74609da7c"
+      },
+      "ReviewOptions": {
+        "kind": "interface",
+        "declaration": "2d46dec5900ecb8e"
+      },
+      "verifyEvidenceBundle": {
+        "kind": "function",
+        "declaration": "f49f31b7683da285"
+      }
+    },
     "@mayura/guardrails": {
       "AuxiliaryCheck": {
         "kind": "interface",

@@ -128,6 +128,7 @@ function workflow(p: Paint, value: Result): string[] {
 
 /** Render one command result for a person. Unknown shapes fall back to indented JSON, never to nothing. */
 export function render(command: string, result: unknown, p: Paint, relative: (path: string) => string = path => path): string {
+  if (command === 'governance') return JSON.stringify(result, null, 2);
   const value = record(result); const out: string[] = [];
   if (command === 'templates' || command === 'starters') {
     const items = list(value[command]); const width = columns();
@@ -227,6 +228,9 @@ export function help(p: Paint): string {
   const row = (name: string, description: string): string => `  ${p.cyan(name.padEnd(30))} ${description}`;
   return [
     `${p.bold('mayura')} <command> [options]`, '',
+    p.bold('Governance'),
+    row('governance export --input <snapshot> --framework iso-42001 --period YYYY-Qn --output <new-dir>', 'create offline evidence'),
+    row('governance verify --input <dir>', 'check consistency; --fail-on-partial exits 2 on gaps'), '',
     p.bold('Create'),
     row('init', 'create a project; with no options in a terminal, choose interactively'),
     row('init --starter <name> --directory <dir>', ''), row('init --template <name> --directory <dir>', 'show the plan; add --apply to write it'),

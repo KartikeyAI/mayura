@@ -497,3 +497,5 @@ core audit and OpenTelemetry path; input/result payloads do not enter authorizat
 - [Permissions](../concepts/permissions.md)
 - [Server and client](server-and-client.md)
 - [Agent handoffs](agent-handoffs.md)
+
+See [Enterprise governance](enterprise-governance.md) for scope-bound evidence collection and offline verification.
