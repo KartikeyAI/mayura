@@ -27,6 +27,11 @@ const checks = {
   delivery_loss:'Compare delivery counters with retained observations. A timeout can race persistence.',
   in_flight:'Flush deliveries and check the sink again.',
   unknown_policy:'Review effective policy and version records.',
+  missing_phase:'Check the registered phase and the durable code audit store.',
+  missing_owner:'Assign an accountable team and retain its reference.',
+  unknown_version:'Check version metadata at the deployment or provider.',
+  model_drift:'Compare actual use with the deployment effective at invocation.',
+  unregistered_agent:'Review registration, retirement and the observed agent.',
   missing_identity:'Check the verified actor at the producer.'
 } as const;
 type Issue = keyof typeof checks;
@@ -47,7 +52,7 @@ const isException = (e:GovernanceEvent) => e.kind === 'reconciliation' ||
   (e.kind === 'lifecycle' && ['lifecycle.step.abandoned','lifecycle.step.blocked','lifecycle.step.failed'].includes(e.data.event));
 
 // Candidate associations. No assertion of applicability, conformance or operating effectiveness.
-function controls(events:GovernanceEvent[],partial:boolean) {
+function controls(events:GovernanceEvent[],partial:boolean,inventory:boolean,policies:boolean) {
   const observed = (available:boolean) => !available ? 'missing' : partial ? 'partial' : 'observed';
   return { edition:'ISO/IEC 42001:2023', revision:1, review:'pending_authorized_review', associations:[
     {id:'A.6.2.8',question:'Which actions can we reconstruct?', files:['events.ndjson','gaps.json'],
@@ -60,7 +65,7 @@ function controls(events:GovernanceEvent[],partial:boolean) {
       status:observed(events.some(e=>e.kind === 'test')), limitation:'Synthetic results cannot establish production behavior.',
       responsibility:'Check revision and environment against acceptance criteria.'},
     {id:'A.6.2.7',question:'Which technical records are available?', files:['inventory.json','policies.ndjson'],
-      status:'missing',limitation:'Declarations are supplied by the host.',responsibility:'Review documentation and control distribution.'},
+      status:inventory && policies ? observed(true) : inventory || policies ? 'partial':'missing',limitation:'Declarations are supplied by the host.',responsibility:'Review documentation and control distribution.'},
     {id:'A.6.2.5',question:'Which deployment did a reviewer approve?',files:['events.ndjson'],selector:'deployment',
       status:observed(events.some(e=>e.kind === 'deployment')), limitation:'Workflow approvals establish no deployment authority.',
       responsibility:'Validate the deployment and its approval independently.'}
@@ -110,6 +115,54 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
       gap(e.source,'missing_outcome',e.position,e.position);
     if (e.kind === 'approval' && e.data.decision !== 'expired' && !e.subject) gap(e.source,'missing_identity');
   }
+  // Materialize only the last declaration per agent entering the quarter and effective policies.
+  // Keep these contextual records out of the in-period event and change totals.
+  const chronological = [...ordered].filter(e=>e.occurred && e.occurred < end)
+    .sort((a,b)=>compare(a.occurred!,b.occurred!) || Number(b.kind==='inventory')-Number(a.kind==='inventory') || compare(a.id,b.id));
+  const policies = chronological.filter(e=>e.kind === 'policy').filter(e=>!e.data.until || e.data.until > start);
+  const inventory = chronological.filter(e=>e.kind === 'inventory');
+  const earlier = new Map<string,typeof inventory[number]>();
+  const current = new Map<string,typeof inventory[number]>();
+  const uses:GovernanceEvent[] = [];
+  for (const row of chronological) {
+    if (row.kind === 'inventory') {
+      current.set(row.data.agent,row);
+      if (row.occurred! < start) earlier.set(row.data.agent,row);
+    } else if (row.kind === 'model' && row.occurred! >= start) {
+      uses.push(row);
+      const d = row.data;
+      const active = current.get(d.agent)?.data;
+      if (!active || active.state === 'retired') gap(row.source,'unregistered_agent');
+      else if ((d.actual && d.actual !== active.model) || (d.provider && d.provider !== active.provider)
+        || (d.version && active.modelVersion && d.version !== active.modelVersion)) gap(row.source,'model_drift');
+      if (!d.actual || !d.version) gap(row.source,'unknown_version');
+    }
+  }
+  const declarations = [...earlier.values(),...inventory.filter(e=>e.occurred! >= start)];
+  for (const e of declarations) {
+    if (!e.data.team) gap(e.source,'missing_owner');
+    if (!e.data.modelVersion) gap(e.source,'unknown_version');
+  }
+  // No policy ID is present in the core audit contract. A version match is a candidate only.
+  const versions = new Map<string,typeof policies>();
+  for (const p of policies) {
+    const group = versions.get(p.data.version) ?? [];
+    group.push(p);
+    versions.set(p.data.version,group);
+  }
+  for (const e of events) {
+    if (e.kind === 'authorization') {
+      const candidates = versions.get(e.data.policyVersion) ?? [];
+      if (candidates.filter(p=>p.occurred! <= e.occurred! && (!p.data.until || p.data.until > e.occurred!)).length !== 1)
+        gap(e.source,'unknown_policy');
+    }
+    if (e.kind === 'runtime' && e.data.event === 'model.completed') {
+      uses.push(e);
+      gap(e.source,'unknown_version',e.position,e.position);
+    }
+  }
+  const inventoryStatus = declarations.length ? 'supplied':'unavailable';
+  const policyStatus = policies.length ? 'supplied':'unavailable';
   const tests = events.filter(e=>e.kind === 'test');
   const counts = {events:events.length,gaps:issues.length,undated:undated.length,tests:tests.length,
     exceptions:events.filter(isException).length, withheld:events.filter(e=>e.kind === 'receipt' && e.data.disclosure === 'withheld').length,
@@ -120,8 +173,10 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
     'events.ndjson':ndjson(events),'gaps.json':line({issues,undated,windows}),
     'tests.json':line({status:tests.length ? 'supplied':'unavailable',synthetic:tests.filter(e=>e.data.synthetic),
       other:tests.filter(e=>!e.data.synthetic)}),
-    'controls.json':line(controls(events,!!issues.length)),
-    'inventory.json':line({status:'unavailable'}),'policies.ndjson':'',
+    'controls.json':line(controls(events,!!issues.length,!!declarations.length,!!policies.length)),
+    'inventory.json':line({status:inventoryStatus,prior:[...earlier.values()],
+      changes:inventory.filter(e=>e.occurred! >= start),latest:[...current.values()].map(e=>e.id),uses}),
+    'policies.ndjson':ndjson(policies.map(event=>({context:event.occurred! < start,event}))),
     'summary.md':[
       '# Governance review', '', 'Scope '+s.scope+' for '+period+' as of '+s.asOf+'.',
       'Coverage '+coverage+'. Only registered sources are represented.',
@@ -135,7 +190,7 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
     ].join('\n')
   };
   const manifest = {format:1,tool:'mayura/governance-v1',framework:'iso-42001',mapping:1,redaction:'opaque-v1',
-    period,start,end,provenance,counts,coverage,inventory:'unavailable',policies:'unavailable',
+    period,start,end,provenance,counts,coverage,inventory:inventoryStatus,policies:policyStatus,
     limitations:['registered_sources_only','per_source_bounds','unsigned_manifest','no_compliance_assessment'],
     files:Object.fromEntries(Object.entries(files).map(([key,value])=>[key,{sha256:sha256Hex(value),bytes:utf8ByteLength(value)}]))};
   const bundle = {'manifest.json':line(manifest),...files};
@@ -162,7 +217,12 @@ export function verifyEvidenceBundle(input:unknown):EvidenceVerification {
     const lines = files['events.ndjson'].split('\n');
     check(lines.length <= 12001 && lines.pop() === '');
     check(Array.isArray(g.undated) && Array.isArray(g.windows));
-    const events = [...lines.map(decode),...g.undated,...g.windows] as GovernanceEvent[];
+    const inventory = decode(files['inventory.json']) as unknown as {prior:GovernanceEvent[]};
+    const policies = files['policies.ndjson'].split('\n');
+    check(policies.length <= 12001 && policies.pop() === '' && Array.isArray(inventory.prior));
+    const prior = policies.map(s=>decode(s) as unknown as {context:boolean;event:GovernanceEvent})
+      .filter(p=>p.context).map(p=>p.event);
+    const events = [...lines.map(decode),...g.undated,...g.windows,...inventory.prior,...prior] as GovernanceEvent[];
     const safe = validate({...context,events},true);
     safe.events.sort((a,b)=>compare(a.source,b.source) || (a.position ?? 0)-(b.position ?? 0));
     const expected = render(safe,{framework:'iso-42001',period:m.period});

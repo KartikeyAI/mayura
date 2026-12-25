@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { expect,it } from 'vitest';
 import { createPostgresStore } from 'mayura/storage-postgres';
 import { buildEvidenceBundle, createGovernanceRecorder, verifyEvidenceBundle } from 'mayura/governance';
@@ -14,7 +14,7 @@ it.skipIf(!url)('persists cursor and facts atomically across PostgreSQL writers 
   let store = open();
   const collector = ()=>createGovernanceRecorder({scope,authority:{scope,actorId:'fixture',allow:['governance:capture','governance:read','governance:export']},
     sources:[{type:'lifecycle',instance:'one',runId:'refund',start:null}],store,lifecycleStore:store,
-    keyVersion:'fixture',pseudonymize:value=>sha256Hex(JSON.stringify([key,value]))});
+    keyVersion:'fixture',pseudonymize:value=>createHmac('sha256',key).update(value).digest('hex')});
   try {
     await store.initialize();
     const digest = 'b'.repeat(64);

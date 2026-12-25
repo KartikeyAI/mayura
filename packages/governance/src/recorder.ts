@@ -1,7 +1,8 @@
-import { MayuraError, type AuthorizationAuditSink, type AuthorizationAuditSnapshot, type Scope } from '@mayura/core';
+import { MayuraError, type ExecutionEvidence, type AuthorizationAuditSink, type AuthorizationAuditSnapshot, type Scope } from '@mayura/core';
 import { sha256Hex } from '@mayura/core/host';
 import { workflowHashMaterial, type AggregateStore, type RunRecords } from '@mayura/storage-contracts';
 import type { RunRecording } from '@mayura/runtime';
+import { projectContext, type GovernanceContext } from './registry.js';
 import { z } from 'zod';
 import { cancelled, canonical, check, conflict, hash, parse, plain, ref, time, validate,
   type GovernanceEvent, type GovernanceSnapshot } from './schema.js';
@@ -18,6 +19,8 @@ const registration = z.discriminatedUnion('type',[
   z.strictObject({ ...base,type:z.literal('recording'),runId:name }),
   z.strictObject({ ...base,type:z.literal('relay'),runId:name }),
   z.strictObject({ ...base,type:z.literal('authorization') }),
+  z.strictObject({ ...base,type:z.literal('registry') }),
+  z.strictObject({ ...base,type:z.literal('code'),runId:ref,phaseId:name }),
   z.strictObject({ ...base,type:z.literal('operator') })
 ]);
 export type GovernanceSource = z.infer<typeof registration>;
@@ -28,6 +31,13 @@ export interface GovernanceOptions {
   readonly sources: readonly GovernanceSource[];
   readonly store: AggregateStore;
   readonly lifecycleStore?: Pick<AggregateStore,'read'|'events'>;
+  /** Pass createDurableCodeAudit from mayura/code-mode-workflows. No driver or sandbox import. */
+  readonly codeAudit?: (options:{store:AggregateStore;scope:Scope})=>{inspect(runId:string,phaseId:string):Promise<{
+    readonly format:2;readonly runId:string;readonly phaseId:string;readonly executionId:string;readonly programDigest:string;
+    readonly outcome:string;readonly evidence:readonly ExecutionEvidence[];
+    readonly usage:{readonly toolCalls:number;readonly unknownCalls:number}
+  }|undefined>};
+  readonly codeStore?: AggregateStore;
   readonly runs?: Pick<RunRecords,'read'|'events'>;
   /** Return a lowercase 256-bit keyed pseudonym. Keep keys outside evidence storage. */
   readonly pseudonymize: (material:string) => string;
@@ -44,6 +54,7 @@ export interface GovernanceRecorder {
     current:AuthorizationAuditSnapshot },signal?:AbortSignal): Promise<void>;
   recording(instance:string,record:RunRecording,terminalAt:string|null,signal?:AbortSignal):Promise<void>;
   relay(instance:string,event:{runId:string;stage:string;eventId:string;sequence:number},signal?:AbortSignal):Promise<void>;
+  context(instance:string,id:string,at:string,entry:GovernanceContext,signal?:AbortSignal):Promise<void>;
   declare(instance:string,id:string,at:string,entry:Pick<Declared,'kind'|'data'>,signal?:AbortSignal):Promise<void>;
   loss(instance:string,id:string,reason:'observer_loss'|'unavailable'|'unobserved'|'reset',signal?:AbortSignal):Promise<void>;
 }
@@ -65,10 +76,13 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
   };
   const scopeRef = token('scope',scope);
   const registered = parse(z.array(registration).max(128),plain(options.sources,262144));
+  check(registered.filter(s=>s.type === 'registry').length <= 1);
+  const code = registered.some(s=>s.type === 'code') && options.codeAudit && options.codeStore
+    ? options.codeAudit({scope:{...scope},store:options.codeStore}) : undefined;
   const streams = new Map(registered.map(spec => {
     const raw = 'runId' in spec ? spec.runId : null;
     const run = raw === null ? null : token('run',raw);
-    const source = hash([scopeRef,spec.type,token('instance',spec.instance),run]);
+    const source = hash([scopeRef,spec.type,token('instance',spec.instance),run,spec.type === 'code' ? token('phase',spec.phaseId) : null]);
     const initial:Bounds = { type:spec.type,source,run,start:spec.start,end:null,count:0,cursor:0,
       highWater:null,definition:null,version:null,issues:[] };
     return [spec.instance,{ spec,initial,log:journal(store,scopeRef,initial),
@@ -95,6 +109,23 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
   const workflowScope = sha256Hex(workflowHashMaterial('mayura:scope:v1',scope));
   async function collect(stream:Stream, signal?:AbortSignal) {
     const {log,spec} = stream;
+    if (spec.type === 'code') {
+      if (!code) { await log.commit([],signal,{issues:['unavailable']}); return; }
+      const raw = await code.inspect(spec.runId,spec.phaseId);
+      cancelled(signal);
+      if (!raw) { await log.commit([],signal,{issues:['missing_phase']}); return; }
+      const entry = plain(raw,1_048_576) as unknown as typeof raw;
+      check(entry.format === 2 && entry.runId === spec.runId && entry.phaseId === spec.phaseId);
+      const {emit} = stream.project();
+      const rows = [emit('phase',null,null,'code','durable',{phase:token('phase',spec.phaseId),
+        executionId:token('execution',entry.executionId),program:token('program',parse(ref,entry.programDigest)),
+        outcome:entry.outcome,toolCalls:entry.usage.toolCalls,unknownCalls:entry.usage.unknownCalls})];
+      for (const {runId,receipt:r} of entry.evidence) rows.push(emit(['receipt',runId,r.callId],null,null,
+        'receipt','durable',{call:token('call',r.callId),tool:token('tool',r.toolId),execution:r.execution,
+          disclosure:r.disclosure},null,token('run',runId)));
+      await log.commit(rows,signal,{issues:[]});
+      return;
+    }
     if (spec.type !== 'lifecycle' && spec.type !== 'run') return;
     const { state:{bounds:b} } = await log.read();
     const id = spec.runId;
@@ -209,6 +240,12 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
       check(s.spec.type === 'relay' && s.spec.runId === e.runId && e.sequence > 0);
       await s.log.commit([s.project().emit([parse(name,e.eventId),e.stage],null,null,'relay','observation',
         {stage:e.stage,sequence:e.sequence})],signal);
+    }),
+    context: (instance,id,at,value,signal) => guarded(async()=>{
+      const s = select(instance,'registry');
+      const entry = projectContext(value,token);
+      await s.log.commit([s.project().emit(parse(name,id),parse(time,at),null,entry.kind,
+        entry.provenance,entry.data,auth.actorId)],signal);
     }),
     declare: (instance,id,at,value,signal) => guarded(async()=>{
       const s = select(instance,'operator');

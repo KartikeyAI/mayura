@@ -152,3 +152,55 @@ describe('scoped governance',()=>{
     expect(JSON.stringify(out)).not.toContain('SECRET');
   }));
 });
+it('keeps loss counters attached to one authorizer window without fabricating decisions',()=>local(async store=>{
+  const owner = createGovernanceRecorder(config(store,[auth]));
+  const zero = {produced:0,delivered:0,failed:0,timedOut:0,dropped:0,cancelled:0,inFlight:0};
+  const at = '2026-11-15T00:00:00.000Z';
+  await owner.delivery('audit',{start,end:at,baseline:null,current:{...zero,produced:4,dropped:2,timedOut:2}});
+  await owner.delivery('audit',{start:at,end,baseline:{...zero,produced:4,dropped:2,timedOut:2},current:zero});
+  await owner.loss('audit','observer-A','observer_loss');
+  const events = await owner.inspect();
+  expect(events.filter(e=>e.kind==='authorization')).toHaveLength(0);
+  const bundle = buildEvidenceBundle(await owner.snapshot(),period);
+  for (const reason of ['delivery_loss','unknown_baseline','reset','observer_loss']) expect(bundle['gaps.json']).toContain(reason);
+  expect(verifyEvidenceBundle(bundle)).toMatchObject({valid:true,status:'partial',events:1});
+}));
+
+it('rejects missing reviewer and oversized facts before persisting and does not leak driver errors',()=>local(async store=>{
+  const c = config(store);
+  const read = async()=>({...identity,version:1,idempotencyKey:'fixture',definitionHash:definition,state});
+  let writes = 0;
+  const observed = {...store,create:async (command:Parameters<AggregateStore['create']>[0])=>{
+    writes++;
+    return store.create(command);
+  }};
+  for (const data of [{nodeId:'issue'},{nodeId:'issue',humanId:'x'.repeat(70001)}]) {
+    const r = createGovernanceRecorder({...c,store:observed,lifecycleStore:{read,events:async()=>[
+      {...fixture(1),type:'lifecycle.approval.resolved',data}
+    ]}});
+    await expect(r.collect()).rejects.toThrow('Governance operation failed');
+  }
+  expect(writes).toBe(0);
+  const broken = createGovernanceRecorder({...c,lifecycleStore:{...store,read:async()=>{throw Error('SECRET');}}});
+  await expect(broken.collect()).rejects.toThrow(/^Governance operation failed/);
+  expect(writes).toBe(0);
+}));
+
+it('scans every governance write for unsafe fields and distinguishes an empty stream from unavailable history',()=>local(async store=>{
+  const writes:unknown[] = [];
+  const monitored = {...store,
+    create:(value:Parameters<AggregateStore['create']>[0])=>{writes.push(value);return store.create(value);},
+    update:(value:Parameters<AggregateStore['update']>[0])=>{writes.push(value);return store.update(value);}};
+  const r = createGovernanceRecorder(config(monitored,[auth]));
+  expect((await r.snapshot()).sources[0]?.issues).toContain('missing_source');
+  await r.auditSink('audit')(audit,{signal});
+  const snapshot = await r.snapshot();
+  expect(snapshot.sources[0]?.issues).not.toContain('missing_source');
+  expect(JSON.stringify([...writes,snapshot])).not.toContain('SECRET');
+  const frozen = buildEvidenceBundle(snapshot,period);
+  expect(frozen['gaps.json']).toContain('unknown_policy');
+  const altered = frozen['summary.md']+'Forged\n';
+  const manifest = JSON.parse(frozen['manifest.json']);
+  manifest.files['summary.md'] = {bytes:Buffer.byteLength(altered),sha256:sha256Hex(altered)};
+  expect(verifyEvidenceBundle({...frozen,'summary.md':altered,'manifest.json':JSON.stringify(manifest)+'\n'})).toEqual({status:'invalid',valid:false});
+}));

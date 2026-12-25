@@ -1,7 +1,7 @@
 import type { JsonObject } from '@mayura/core';
 import { isStorageError, type AggregateStore } from '@mayura/storage-contracts';
 import { z } from 'zod';
-import { bound, cancelled, check, conflict, eventSchema, hash, parse, plain, ref, type GovernanceEvent } from './schema.js';
+import { bound, cancelled, checkFact, checkHistory, check, conflict, eventSchema, hash, parse, plain, ref, type GovernanceEvent } from './schema.js';
 
 const stateSchema = z.strictObject({ format:z.literal(1), scope:ref, bounds:bound, seen:z.record(ref,ref) });
 type State = z.infer<typeof stateSchema>;
@@ -17,7 +17,7 @@ export function journal(store: AggregateStore, scope: string, initial: Bounds) {
   const empty: State = { format:1, scope, bounds:initial, seen:{} };
   async function read() {
     const row = await store.read(key.scope,key.id);
-    if (!row) return { version:0, state:empty };
+    if (!row) return { version:0, state:{...empty,bounds:{...initial,issues:[]}} };
     check(row.id === key.id && row.scope === key.scope && row.idempotencyKey === key.id && row.definitionHash === definitionHash);
     const state = parse(stateSchema,plain(row.state,1_048_576));
     const b = state.bounds;
@@ -28,6 +28,7 @@ export function journal(store: AggregateStore, scope: string, initial: Bounds) {
 
   async function commit(batch: GovernanceEvent[], signal?: AbortSignal, scan?: Partial<Bounds>) {
     check(batch.length <= 1000);
+    for (const event of batch) checkFact(event,initial);
     for (let attempt=0; attempt<8; attempt++) {
       cancelled(signal);
       const {version,state} = await read();
@@ -38,6 +39,11 @@ export function journal(store: AggregateStore, scope: string, initial: Bounds) {
           continue;
         }
         const b = state.bounds;
+        if (b.type === 'registry' && batch.some(e=>!state.seen[e.id] && e.kind !== 'model')) {
+          // Read under the version used by the CAS. Racing changes force revalidation.
+          const prior = await history(state,signal);
+          checkHistory([...prior,...batch.filter(e=>!state.seen[e.id])]);
+        }
         const events: { type:string; data:JsonObject }[] = [];
         for (const e of batch) {
           check(e.scope === scope && e.source === key.id);

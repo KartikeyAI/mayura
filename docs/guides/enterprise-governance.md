@@ -78,6 +78,49 @@ Candidate mapping revision 1 for ISO/IEC 42001:2023 is pending authorized review
 | A.6.2.7 | Check technical inventory and policy history | Determine audience and sufficiency |
 | A.6.2.5 | Require explicit host deployment evidence | Verify deployment authority separately from refund approval |
 
+## Inventory, versions and declarations
+
+Register a single stable `registry` instance for the partition. Keep using that instance after restarting. Submit changes from a trusted configuration or release service with `context(instance, immutableId, effectiveAt, entry)`. A duplicate with different projected facts conflicts. Keep provider and agent metadata in the protected directory behind these references. Unreviewed text, policy documents and names have no free-form field.
+
+```ts
+import type { GovernanceRecorder } from 'mayura/governance';
+
+export async function declareRelease(recorder: GovernanceRecorder) {
+  const at = '2026-09-01T00:00:00.000Z';
+  await recorder.context('registry', 'revision-01', at, {
+    kind: 'policy', policy: 'refunds', version: 'v1', change: 'ticket-1',
+    approval: 'review-1', source: 'policy-store', artifactDigest: null,
+    until: '2026-11-01T00:00:00.000Z',
+  });
+  await recorder.context('registry', 'deployment-01', at, {
+    kind: 'inventory', agent: 'refunds', revision: 'rev-a', team: 'payments',
+    purpose: 'payments', environment: 'staging', deployment: 'build-a',
+    tools: ['refunds.issue'], provider: 'local', model: 'scripted',
+    modelVersion: null, policies: ['refunds'], state: 'active',
+  });
+}
+```
+
+Use UTC millisecond timestamps. Each policy interval excludes its end. Specify a finite end for planned succession. A null end is open-ended, so a subsequent overlapping interval is refused. A rollback is a new change using an earlier version. Identical version strings across authorities are ambiguous. Matching time and version alone cannot prove a policy body was consulted. Review the source, change and approval references. Only supply public-safe artifact digests. Approval and workflow definition digests have separate keyed namespaces.
+
+Inventory changes supersede earlier declarations for the same registered agent. Use a fresh revision with state retired to withdraw one. Assign distinct agent identities across environments. The period view includes the last declaration at entry, changes, and latest IDs at the cut. Later changes stay out. Model observations use `kind: 'model'` with agent, requested, actual, provider, version and fallback. Supply null for unavailable details. An observation never updates the declaration. Missing owners, version uncertainty, retired agents and drift are review issues. A runtime model identifier alone cannot prove the provider or fallback.
+
+Use a separate `operator` source and `declare` for actual test results and deployment decisions. Those fields require host-issued opaque references in lowercase 64-digit hex, including an approval reference for a deployment. A test declaration identifies suite, revision, environment, result and whether it is synthetic. A unit test running in this repository never automatically becomes organizational evidence.
+
+For [Code Mode](code-mode.md), register only explicitly authorized `code` sources with instance, runId, phaseId and start. Pass `createDurableCodeAudit` from `mayura/code-mode-workflows` as codeAudit plus its codeStore. The recorder supplies the trusted scope, inspects only registered phases and omits source, arguments, outputs and errors. The audit lacks occurrence time. Inspect gaps.json for undated evidence and missing phases. A phase outside the manifest is outside the claim.
+
+## Operator responsibilities
+
+| Owner | Decisions and actions |
+| --- | --- |
+| Mayura | Validate registered inputs, project bounded metadata, use version checks, identify known gaps and verify internal consistency. |
+| Integrating team | Verify identity and project membership, issue least privilege, bind source handles, isolate storage, monitor drops and backups, rotate keys and enforce access expiry. |
+| Organization | Own risks, impact assessments, policy, applicable review questions, deployment decisions, legal holds, retention, incident response and review sufficiency. |
+
+Use the existing verified identity and RBAC adapters. Authorize the operator against a resource in their own verified scope and separately check explicit delegation to the target principal and project. Never convert a request role to an approval. An example in the repository test `packages/governance/test/context.test.ts` separates read-only reviewers, exporters and cross-project denials. The workflow's verifyHuman callback remains the only reviewer identity boundary for the refund.
+
+Keep the collector's database or PostgreSQL schema separate from operational data with separate credentials, encrypted storage and tested backups. Rotate whole retention partitions. The aggregate API has no general delete. Apply holds before erasing partitions or keys and include offline copies, backups and replicas in the retention plan. Never purge workflow history to remove governance data. Keep a manifest of partitions and key versions. On restore, verify bounds, compare a protected manifest, resume from committed cursors and report unrecoverable intervals. Stop distribution, preserve affected evidence under restricted custody and investigate unexpected digest changes, identity mismatches or uncovered intervals. A privileged writer can alter rows, cursors and the manifest together.
+
 ## Troubleshooting
 
 - **Missing history** — check both scope fields, source instance, run registration, read access and backup integrity. Recollect after restoring access. Never replay a payment.

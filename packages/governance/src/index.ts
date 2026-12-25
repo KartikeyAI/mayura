@@ -3,3 +3,4 @@ export { createGovernanceRecorder, createGovernanceSnapshot, type GovernanceOpti
 export type { GovernanceEvent, GovernanceSnapshot } from './schema.js';
 export { buildEvidenceBundle, verifyEvidenceBundle, evidenceFiles, type EvidenceBundle,
   type EvidenceVerification, type ReviewOptions } from './bundle.js';
+export type { GovernanceContext } from './registry.js';

@@ -45,10 +45,10 @@ export const lifecycle = z.enum([
 ]);
 const counter = z.strictObject({ produced: count, delivered: count, failed: count, timedOut: count,
   cancelled: count, dropped: count, inFlight: count });
-export const sources = z.enum(['lifecycle','run','authorization','recording','relay','operator']);
+export const sources = z.enum(['lifecycle','run','authorization','recording','relay','operator','registry','code']);
 export const reasons = z.enum(['compaction','unsupported','observer_loss','missing_history','unknown_baseline',
   'reset','unobserved','truncated','missing_outcome','unavailable','undated','open_period','window','missing_source',
-  'unbounded','delivery_loss','in_flight','unknown_policy','missing_identity']);
+  'unbounded','delivery_loss','in_flight','unknown_policy','missing_identity','model_drift','missing_owner','unknown_version','unregistered_agent','missing_phase']);
 const base = {
   schema: z.literal(1), scope: ref, source: ref, origin: ref, id: ref, position: count.nullable(),
   captured: time, occurred: time.nullable(), run: ref.nullable(), subject: ref.nullable()
@@ -56,7 +56,7 @@ const base = {
 const fact = <K extends string, C extends string, T extends z.ZodRawShape>(kind: K, provenance: C, data: T) =>
   z.strictObject({ ...base, kind: z.literal(kind), provenance: z.literal(provenance), data: z.strictObject(data) });
 export const eventSchema = z.discriminatedUnion('kind', [
-  fact('authorization','observation',{ action: ref, resource: ref, resourceKind: z.enum(['agent','tool','run','workflow',
+  fact('authorization','observation',{ action: ref, operation:z.enum(['execute','approve','read','resume','write','delete','create','list','cancel','inspect','other']), resource: ref, resourceKind: z.enum(['agent','tool','run','workflow',
     'thread','memory','rag_document','human_request','server']), effect: z.enum(['allow','deny']),
     reason: z.enum(['allowed','no_match','explicit_deny','scope_mismatch','permission_denied','invalid_request',
       'unavailable','cancelled','limit_exceeded']), rule: ref.nullable(), policyVersion: ref }),
@@ -76,6 +76,15 @@ export const eventSchema = z.discriminatedUnion('kind', [
     'delegate.started','delegate.completed','run.completed','output.delta','output.withheld','approval.requested',
     'run.paused','run.resumed']), model: ref.nullable(), call: ref.nullable(), tool: ref.nullable(), outcome: outcome.nullable() }),
   fact('gap','observation',{ reason: reasons, from: count.nullable(), to: count.nullable() }),
+  fact('inventory','declaration',{ agent:ref, revision:ref, purpose:z.enum(['support','payments','operations','research','other']),
+    team:ref.nullable(), environment:z.enum(['local','ci','staging','production']), deployment:ref,
+    tools:z.array(ref).max(128), model:ref, provider:ref, modelVersion:ref.nullable(), policies:z.array(ref).max(32),
+    state:z.enum(['active','retired']) }),
+  fact('model','observation',{ agent:ref, requested:ref, actual:ref.nullable(), provider:ref.nullable(),
+    version:ref.nullable(), fallback:z.boolean().nullable() }),
+  fact('policy','declaration',{ policy:ref, version:ref, change:ref, approval:ref.nullable(),
+    until:time.nullable(), source:ref, artifactDigest:ref.nullable() }),
+  fact('code','durable',{ phase:ref, executionId:ref, program:ref, outcome, toolCalls:count, unknownCalls:count }),
   fact('test','test',{ revision: ref, environment: z.enum(['local','ci','staging','production']),
     suite: ref, result: z.enum(['passed','failed']), synthetic: z.boolean() }),
   fact('deployment','declaration',{ revision: ref, approval: ref, environment: z.enum(['staging','production']) })
@@ -95,38 +104,51 @@ export const eventId = (e: Pick<GovernanceEvent,'scope'|'source'|'origin'|'kind'
 export const allowed: Record<z.infer<typeof sources>, readonly GovernanceEvent['kind'][]> = {
   lifecycle: ['lifecycle','migration'], run: ['runtime','approval'], relay: ['relay'],
   authorization: ['authorization','delivery'], recording: ['run','approval','receipt','reconciliation'],
-  operator: ['test','deployment']
+  operator: ['test','deployment'], registry:['inventory','policy','model'], code:['code','receipt']
 };
+
+export function checkFact(e:GovernanceEvent, b:z.infer<typeof bound>):void {
+  check(e.source === b.source && e.id === eventId(e) && (e.kind === 'gap' || allowed[b.type].includes(e.kind)));
+  if (e.kind !== 'receipt') check(e.run === b.run);
+  else check(e.run);
+  if (e.kind === 'inventory' || e.kind === 'policy' || e.kind === 'model') check(e.subject && e.occurred);
+  if (e.kind === 'code') check(e.data.unknownCalls <= e.data.toolCalls && !e.occurred);
+  if (e.kind === 'receipt' || e.kind === 'approval' || e.kind === 'run') {
+    if (b.type === 'recording' && e.kind !== 'run' || b.type === 'code') check(e.occurred === null);
+  }
+  if (e.kind === 'runtime' || e.kind === 'lifecycle' || e.kind === 'migration' || e.kind === 'authorization'
+    || e.kind === 'test' || e.kind === 'deployment' || e.kind === 'reconciliation') check(e.occurred);
+  if (e.kind === 'authorization') check(e.subject && (e.data.effect === 'allow') === (e.data.reason === 'allowed'));
+  if (e.kind === 'lifecycle') {
+    const d = e.data;
+    check((d.event === 'lifecycle.approval.requested') === !!d.approvalDigest
+      && (d.event === 'lifecycle.approval.resolved') === !!e.subject
+      && (d.event === 'lifecycle.effect.receipt') === !!d.execution
+      && (d.event === 'lifecycle.step.dispatching') === !!d.call
+      && (d.event.startsWith('lifecycle.run.') === !d.node));
+  }
+  if (e.kind === 'delivery') check(e.occurred && e.data.start <= e.occurred);
+  if (e.kind === 'migration' || e.kind === 'test' || e.kind === 'deployment' || e.kind === 'reconciliation') check(e.subject);
+  if (e.kind === 'lifecycle') {
+    const d = e.data;
+    check(!d.outcome || d.event === 'lifecycle.step.completed' || d.event === 'lifecycle.run.completed');
+    check(!d.code || d.event === 'lifecycle.step.blocked' || d.event === 'lifecycle.step.failed');
+  }
+  if (e.kind === 'gap') check(e.data.from === null ? e.data.to === null : e.data.to !== null && e.data.from <= e.data.to);
+}
 
 /** The same validator handles persisted rows, exported snapshots and offline evidence. */
 export function validate(input: unknown, subset = false): GovernanceSnapshot {
   const s = parse(snapshot, plain(input));
   const bounds = new Map(s.sources.map(b => [b.source,b]));
   check(bounds.size === s.sources.length);
+  check(s.sources.filter(b=>b.type === 'registry').length <= 1);
   const ids = new Set<string>(), last = new Map<string,number>(), totals = new Map<string,number>();
   for (const e of s.events) {
     const b = bounds.get(e.source);
     check(b && e.scope === s.scope && e.id === eventId(e) && !ids.has(e.id) && e.captured <= s.asOf
-      && (!e.occurred || e.occurred <= s.asOf) && (e.kind === 'gap' || allowed[b.type].includes(e.kind)));
-    if (e.kind !== 'receipt') check(e.run === b.run);
-    else check(e.run);
-    if (e.kind === 'authorization') check(e.subject && (e.data.effect === 'allow') === (e.data.reason === 'allowed'));
-    if (e.kind === 'lifecycle') {
-      const d = e.data;
-      check((d.event === 'lifecycle.approval.requested') === !!d.approvalDigest
-        && (d.event === 'lifecycle.approval.resolved') === !!e.subject
-        && (d.event === 'lifecycle.effect.receipt') === !!d.execution
-        && (d.event === 'lifecycle.step.dispatching') === !!d.call
-        && (d.event.startsWith('lifecycle.run.') === !d.node));
-    }
-    if (e.kind === 'delivery') check(e.occurred && e.data.start <= e.occurred);
-    if (e.kind === 'migration' || e.kind === 'test' || e.kind === 'deployment' || e.kind === 'reconciliation') check(e.subject);
-    if (e.kind === 'lifecycle') {
-      const d = e.data;
-      check(!d.outcome || d.event === 'lifecycle.step.completed' || d.event === 'lifecycle.run.completed');
-      check(!d.code || d.event === 'lifecycle.step.blocked' || d.event === 'lifecycle.step.failed');
-    }
-    if (e.kind === 'gap') check(e.data.from === null ? e.data.to === null : e.data.to !== null && e.data.from <= e.data.to);
+      && (!e.occurred || e.occurred <= s.asOf));
+    checkFact(e,b);
     if (b.type === 'lifecycle' || b.type === 'run') {
       const previous = last.get(b.source) ?? 0;
       check(e.position && e.position > previous && e.position <= b.cursor);
@@ -137,7 +159,7 @@ export function validate(input: unknown, subset = false): GovernanceSnapshot {
     totals.set(e.source,(totals.get(e.source) ?? 0)+1);
   }
   for (const b of s.sources) {
-    check(['lifecycle','recording','run','relay'].includes(b.type) === !!b.run);
+    check(['lifecycle','recording','run','relay','code'].includes(b.type) === !!b.run);
     if (b.type !== 'lifecycle') check(!b.definition && !b.version);
     if (b.type !== 'lifecycle' && b.type !== 'run') check(b.highWater === null);
     check((b.start === null || b.start <= (b.end ?? s.asOf)) && (!b.end || b.end <= s.asOf)
@@ -145,5 +167,30 @@ export function validate(input: unknown, subset = false): GovernanceSnapshot {
       && (subset ? (totals.get(b.source) ?? 0) <= b.count : (totals.get(b.source) ?? 0) === b.count)
       && (subset || (last.get(b.source) ?? 0) === b.cursor));
   }
+  checkHistory(s.events);
   return s;
+}
+
+/** Only one authoritative registry per scope/partition. Intervals are half-open and immutable.
+ * A rollback is a new change reference. Duplicate deliveries are removed before this check. */
+export function checkHistory(events:readonly GovernanceEvent[]) {
+  const seen = new Set<string>();
+  const ends = new Map<string,string|null>();
+  const rows = events.filter(e=>e.kind==='policy' || e.kind==='inventory')
+    .sort((a,b)=>a.occurred === b.occurred ? 0 : a.occurred! < b.occurred! ? -1 : 1);
+  for (const row of rows) {
+    check(row.occurred);
+    if (row.kind === 'policy') {
+      const d = row.data, last = ends.get(d.policy);
+      if (seen.has(d.change) || last === null || (last && last > row.occurred) ||
+        (d.until && d.until <= row.occurred)) conflict();
+      seen.add(d.change);
+      ends.set(d.policy,d.until);
+    } else {
+      const d = row.data;
+      const id = hash([d.agent,d.revision]), at = hash([d.agent,row.occurred]);
+      if (seen.has(id) || seen.has(at)) conflict();
+      seen.add(id); seen.add(at);
+    }
+  }
 }

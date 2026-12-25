@@ -2936,17 +2936,21 @@
         "kind": "type",
         "declaration": "68ba4da073e8d6fe"
       },
+      "GovernanceContext": {
+        "kind": "type",
+        "declaration": "d64207a0f174d5d8"
+      },
       "GovernanceEvent": {
         "kind": "type",
         "declaration": "5891f34931028d4a"
       },
       "GovernanceOptions": {
         "kind": "interface",
-        "declaration": "4d513e6c8bc68a59"
+        "declaration": "ee78e1409f2afd45"
       },
       "GovernanceRecorder": {
         "kind": "interface",
-        "declaration": "dcd2f2022b1696a0"
+        "declaration": "aadde833b5290db1"
       },
       "GovernanceSnapshot": {
         "kind": "type",

@@ -51,7 +51,8 @@ export function projector(scope: Scope, token: Reference, source: string, run: s
     const { request:r, decision:d, timestamp, id } = snapshotAuthorizationAuditEvent(input);
     check(r && same(r.subject,scope) && same(r.resource.scope,scope));
     return emit(id,timestamp,null,'authorization','observation',{ action:token('action',r.action),
-      resource:token('resource',r.resource.id), resourceKind:r.resource.kind, effect:d.effect, reason:d.reason,
+      operation:['execute','approve','read','resume','write','delete','create','list','cancel','inspect'].includes(r.action)
+        ? r.action : 'other', resource:token(r.resource.kind,r.resource.id), resourceKind:r.resource.kind, effect:d.effect, reason:d.reason,
       rule:opt('rule',d.ruleId), policyVersion:token('policyVersion',d.policyVersion) },r.subject.principalId);
   }
   // Only trusted persisted source records. No invocation, replay or attribution of a terminal
