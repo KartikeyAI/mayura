@@ -1,6 +1,52 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { parse } from 'yaml';
+import { workspacePackages } from './bundle-package.mjs';
+import { extensions } from './extensions.mjs';
 import { evaluatePolicy, productionFindings, productionInventory, splitUnqualifiedProfiles } from './production-audit.mjs';
+
+test('the real optional SDK closures are release blocking and match the documented overrides', async () => {
+  const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8').then(text => text.replaceAll('\r\n', '\n'));
+  const policy = JSON.parse(await read('compatibility/production-audit.json'));
+  const lock = parse(await read('pnpm-lock.yaml'));
+  const inventory = productionInventory(lock, await workspacePackages(), extensions());
+  for (const [extension, sdk] of [
+    ['browser-stagehand', '@browserbasehq/stagehand'],
+    ['sandbox-codesandbox', '@codesandbox/sdk'],
+  ]) {
+    const root = `@mayurajs/${extension} (optional peers)`;
+    const versions = inventory.roots.get(root);
+    const { qualifiedFindings } = splitUnqualifiedProfiles(inventory, [{ name: sdk, affected: [root] }], policy);
+    assert.equal(qualifiedFindings.length, 1, root);
+    const guide = await read(`docs/integrations/${extension}.md`);
+    const snippet = guide.split('```json\n')[1].split('\n```')[0];
+    assert.ok((await read(`extensions/${extension}/README.md`)).includes(snippet));
+    const check = overrides => {
+      for (const [name, value] of Object.entries(overrides)) {
+        if (typeof value === 'object') check(value);
+        else {
+          const matches = [...versions].filter(id => id.startsWith(`${name}@`));
+          assert.deepEqual(matches, [`${name}@${value}`], `${root} ${name}`);
+        }
+      }
+    };
+    const overrides = JSON.parse(snippet).overrides;
+    assert.ok(overrides[sdk]);
+    check(overrides);
+  }
+});
+
+test('real SDK entry points construct without a provider, browser or VM', async () => {
+  const { Stagehand } = await import('@browserbasehq/stagehand');
+  const { CodeSandbox } = await import('@codesandbox/sdk');
+  const browser = new Stagehand({
+    env: 'LOCAL', model: { modelName: 'openai/gpt-4o-mini', apiKey: 'offline-fixture' },
+    disablePino: true, verbose: 0,
+  });
+  for (const method of ['init', 'observe', 'act', 'extract', 'close']) assert.equal(typeof browser[method], 'function');
+  assert.equal(typeof new CodeSandbox('offline-fixture').sandboxes.create, 'function');
+});
 
 function fixture() {
   const common = {

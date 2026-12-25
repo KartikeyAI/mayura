@@ -14,18 +14,37 @@ area: "browsers"
 drives the same browser alongside Mayura over the browser's CDP endpoint (`browser.cdp`), so the browser's origins,
 lifetime and limits still hold, including for pages Stagehand opens.
 
-Stagehand 3 (`@browserbasehq/stagehand`, 3.7.4 or a later 3.x) is a peer you install yourself, loaded when a tool
+Stagehand 3 (`@browserbasehq/stagehand`, 3.7.5 or a later 3.x) is a peer you install yourself, loaded when a tool
 first needs it. Stagehand runs on Node only, so this package does too.
-
-**Production qualification is withheld.** Supported Stagehand 3 installs still resolve high-severity
-dependency advisories. Restrict use to isolated development environments. Stagehand 4 uses a different browser
-attachment architecture and requires separate qualification.
 
 ## Install
 
-```bash
-npm install mayura @mayurajs/browser-stagehand @browserbasehq/stagehand@3
+Use this audited npm profile on Node 24. Merge the overrides into your application's root `package.json`
+before installation. Mayura's workspace overrides do not propagate to consumers. The Hono pin is for
+`mayura@1.5.0` only. Remove that override when upgrading to a release with patched Hono.
+
+```json
+{
+  "overrides": {
+    "@browserbasehq/stagehand": {
+      "openai": "6.38.0",
+      "@ai-sdk/provider-utils": { "undici": "6.29.2" }
+    },
+    "mayura": { "hono": "4.13.28" }
+  }
+}
 ```
+
+```bash
+npm install --save-exact mayura@1.5.0 @mayurajs/browser-stagehand @browserbasehq/stagehand@3.7.5
+npm audit --omit=dev
+```
+
+Commit the resulting lockfile and use `npm ci` in deployment. Recheck after dependency changes.
+The OpenAI and Undici overrides cross major versions to avoid legacy Zod and HTTP dependencies.
+Stagehand 4 uses a different browser attachment model.
+Verify your provider in isolation before deployment. The dependency audit and offline SDK checks do
+not certify live service behavior or other dependency resolutions.
 
 Stagehand 4 is not supported: it loads a Chrome extension that hosted browsers cannot take.
 

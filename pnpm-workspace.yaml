@@ -13,5 +13,26 @@ overrides:
   '@google/genai>ws': 8.23.4
   '@libsql/isomorphic-ws>ws': 8.23.4
   '@mistralai/mistralai>ws': 8.23.4
+  # Keep the Stagehand 3 CDP and CodeSandbox library profiles in the production audit.
+  '@browserbasehq/stagehand@3.7.5>openai': 6.38.0
+  '@browserbasehq/stagehand@3.7.5>@modelcontextprotocol/sdk': 1.32.3
+  '@browserbasehq/stagehand@3.7.5>ws': 8.23.4
+  '@ai-sdk/provider-utils@3>undici': 6.29.2
+  '@modelcontextprotocol/sdk@1>hono': 4.13.28
+  '@modelcontextprotocol/sdk@1>cross-spawn': 7.1.2
+  'ajv@8>fast-uri': 3.1.9
+  'express@5>body-parser': 2.4.0
+  'express@5>qs': 6.17.2
+  'body-parser@2>qs': 6.17.2
+  'express-rate-limit@8>ip-address': 10.7.8
+  '@codesandbox/sdk@2.4.2>@sentry/node': 10.78.2
+  'map-canvas>xml2js': 0.6.2
+  '@hey-api/shared>cross-spawn': 7.1.2
+  '@hey-api/shared>semver': 7.8.6
+  '@hey-api/json-schema-ref-parser>js-yaml': 4.3.3
+  'blessed-contrib>lodash': 4.18.1
+  'node-emoji>lodash': 4.18.1
+  'ink>es-toolkit': 1.54.0
+  'ink>ws': 8.23.4
 onlyBuiltDependencies:
   - better-sqlite3
