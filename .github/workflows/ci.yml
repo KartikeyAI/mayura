@@ -249,12 +249,12 @@ jobs:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}
         shell: bash
         run: |
-          # Read from the runner-owned container, never from an unauthenticated database connection.
+          # Trust the runner-owned container. Re-export the key because MySQL can append a NUL to the PEM file.
           docker exec "$MYSQL_CONTAINER" cat /var/lib/mysql/public_key.pem | node -e '
-            const key = require("node:fs").readFileSync(0, "utf8");
-            if (require("node:crypto").createPublicKey(key).asymmetricKeyType !== "rsa") throw Error("Expected a MySQL RSA key");
+            const key = require("node:crypto").createPublicKey(require("node:fs").readFileSync(0));
+            if (key.asymmetricKeyType !== "rsa") throw Error("Expected a MySQL RSA key");
             const url = new URL(process.env.MAYURA_TEST_MYSQL_URL);
-            url.searchParams.set("serverPublicKey", key);
+            url.searchParams.set("serverPublicKey", key.export({ type: "spki", format: "pem" }));
             console.log("MAYURA_TEST_MYSQL_URL=" + url.href);
           ' >> "$GITHUB_ENV"
       # A single-node MongoDB replica set (transactions need one) for @mayurajs/storage-mongodb. Service containers take no
