@@ -44,6 +44,11 @@ it('runs the starter, recovers, exports through the executable and rejects tampe
     const attempt = cli('export','--input',bad,'--framework','iso-42001','--period',period,'--output',join(root,'invalid'));
     expect(attempt.status).toBe(1);
     expect(attempt.stdout+attempt.stderr).not.toContain('SENTINEL');
+    const duplicate = (await readFile(input,'utf8')).replace('{','{"sc\\u006fpe":"SENTINEL",');
+    await writeFile(bad,duplicate);
+    const ambiguous = cli('export','--input',bad,'--framework','iso-42001','--period',period,'--output',join(root,'invalid'));
+    expect(ambiguous.status).toBe(1);
+    expect(ambiguous.stdout+ambiguous.stderr).not.toContain('SENTINEL');
     const linked = join(root,'linked');
     await symlink(demo,linked,'junction');
     expect(cli('export','--input',join(linked,'snapshot.json'),'--framework','iso-42001','--period',period,'--output',join(root,'invalid')).status).toBe(1);

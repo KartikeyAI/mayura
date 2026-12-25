@@ -120,6 +120,8 @@ export function checkFact(e:GovernanceEvent, b:z.infer<typeof bound>):void {
   if (e.kind === 'receipt' || e.kind === 'approval' || e.kind === 'run') {
     if (b.type === 'recording' && e.kind !== 'run' || b.type === 'code') check(e.occurred === null);
   }
+  if (e.kind === 'relay') check(!e.occurred && e.data.sequence > 0);
+  if (e.kind === 'approval' && b.type === 'run') check(e.occurred);
   if (e.kind === 'runtime' || e.kind === 'lifecycle' || e.kind === 'migration' || e.kind === 'authorization'
     || e.kind === 'test' || e.kind === 'deployment' || e.kind === 'reconciliation') check(e.occurred);
   if (e.kind === 'authorization') check(e.subject && (e.data.effect === 'allow') === (e.data.reason === 'allowed'));
@@ -147,7 +149,7 @@ export function checkFact(e:GovernanceEvent, b:z.infer<typeof bound>):void {
   if (e.kind === 'migration' || e.kind === 'test' || e.kind === 'deployment' || e.kind === 'reconciliation') check(e.subject);
   if (e.kind === 'lifecycle') {
     const d = e.data;
-    check(!d.outcome || d.event === 'lifecycle.step.completed' || d.event === 'lifecycle.run.completed');
+    check(d.event === 'lifecycle.run.completed' ? !!d.outcome : !d.outcome || d.event === 'lifecycle.step.completed');
     check(!d.code || d.event === 'lifecycle.step.blocked' || d.event === 'lifecycle.step.failed');
   }
   if (e.kind === 'gap') check(e.data.from === null ? e.data.to === null : e.data.to !== null && e.data.from <= e.data.to);
@@ -159,27 +161,42 @@ export function validate(input: unknown, subset = false): GovernanceSnapshot {
   const bounds = new Map(s.sources.map(b => [b.source,b]));
   check(bounds.size === s.sources.length);
   check(s.sources.filter(b=>b.type === 'registry').length <= 1);
+  // Offline verification combines period facts and contextual gap markers. Restore
+  // stream order before checking ranges. The verifier then compares the original bytes.
+  if (subset) s.events.sort((a,b)=>(a.position ?? 0)-(b.position ?? 0));
+  const discarded = new Map<string,number>();
   const ids = new Set<string>(), last = new Map<string,number>(), totals = new Map<string,number>();
   for (const e of s.events) {
     const b = bounds.get(e.source);
     check(b && e.scope === s.scope && e.id === eventId(e) && !ids.has(e.id) && e.captured <= s.asOf
-      && (!e.occurred || e.occurred <= s.asOf));
+      && (!e.occurred || e.occurred <= e.captured));
     checkFact(e,b);
     if (b.type === 'lifecycle' || b.type === 'run') {
       if (e.kind === 'gap') check(e.data.from && e.data.to === e.position && e.occurred
         && (b.type === 'run' ? e.data.reason === 'compaction' : e.data.reason === 'unsupported'));
       const previous = last.get(b.source) ?? 0;
       check(e.position && e.position > previous && e.position <= b.cursor);
-      if (!subset) check(e.position === previous + 1 || (e.kind === 'gap' && e.data.from === previous + 1 && e.data.to === e.position));
+      const first = e.kind === 'gap' ? e.data.from : e.position;
+      check(first && first > previous && (subset || first === previous + 1));
+      if (b.type === 'lifecycle') check(first === e.position);
+      if (e.kind === 'gap') discarded.set(e.source,(discarded.get(e.source) ?? 0)+(e.position-first));
       last.set(b.source,e.position);
-    } else check(e.position === null);
+    } else {
+      check(e.position === null);
+      if (e.kind === 'gap') check(!e.occurred && e.data.from === null &&
+        ['observer_loss','unavailable','unobserved','reset'].includes(e.data.reason));
+    }
     ids.add(e.id);
     totals.set(e.source,(totals.get(e.source) ?? 0)+1);
   }
   for (const b of s.sources) {
     check(['lifecycle','recording','run','relay','code'].includes(b.type) === !!b.run);
     if (b.type !== 'lifecycle') check(!b.definition && !b.version);
-    if (b.type !== 'lifecycle' && b.type !== 'run') check(b.highWater === null && b.cursor === 0);
+    if (b.type === 'lifecycle' || b.type === 'run') {
+      check(b.highWater === null ? !b.cursor && !b.count : b.end !== null);
+      check(b.count <= b.cursor && (b.cursor === 0 || b.count > 0));
+      check(b.cursor - b.count === (discarded.get(b.source) ?? 0));
+    } else check(b.highWater === null && b.cursor === 0);
     if (b.type === 'lifecycle' && b.highWater !== null) check(b.definition);
     check(b.count <= 6000 && (!b.version || b.definition));
     check((b.start === null || b.start <= (b.end ?? s.asOf)) && (!b.end || b.end <= s.asOf)

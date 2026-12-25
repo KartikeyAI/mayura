@@ -87,8 +87,8 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
   const scopeRef = token('scope',scope);
   const registered = parse(z.array(registration).max(128),plain(options.sources,262144));
   check(registered.filter(s=>s.type === 'registry').length <= 1);
-  const code = registered.some(s=>s.type === 'code') && options.codeAudit && options.codeStore
-    ? options.codeAudit({scope:{...scope},store:options.codeStore}) : undefined;
+  const {codeAudit,codeStore} = options;
+  let code:ReturnType<NonNullable<GovernanceOptions['codeAudit']>> | undefined;
   const streams = new Map(registered.map(spec => {
     const raw = 'runId' in spec ? spec.runId : null;
     const run = raw === null ? null : token('run',raw);
@@ -120,7 +120,9 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
   async function collect(stream:Stream, signal?:AbortSignal) {
     const {log,spec} = stream;
     if (spec.type === 'code') {
-      if (!code) { await log.commit([],signal,{issues:['unavailable']}); return; }
+      if (!codeAudit || !codeStore) { await log.commit([],signal,{issues:['unavailable']}); return; }
+      // Source capabilities are opened only after capture admission, never for offline readers.
+      code ??= codeAudit({scope:{...scope},store:codeStore});
       const raw = await code.inspect(spec.runId,spec.phaseId);
       cancelled(signal);
       if (!raw) { await log.commit([],signal,{issues:['missing_phase']}); return; }
@@ -270,7 +272,9 @@ export function createGovernanceRecorder(options:GovernanceOptions): GovernanceR
     }),
     loss: (instance,id,reason,signal) => guarded(async()=>{
       const s = select(instance);
-      check(!['run','lifecycle'].includes(s.spec.type));
+      if (s.spec.type === 'authorization') grant('authz:audit');
+      check(!['run','lifecycle'].includes(s.spec.type) &&
+        ['observer_loss','unavailable','unobserved','reset'].includes(reason));
       await s.log.commit([s.project().emit(parse(name,id),null,null,'gap','observation',{reason,from:null,to:null})],signal);
     })
   };

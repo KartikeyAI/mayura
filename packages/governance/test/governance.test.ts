@@ -158,7 +158,8 @@ it('keeps loss counters attached to one authorizer window without fabricating de
   const zero = {produced:0,delivered:0,failed:0,timedOut:0,dropped:0,cancelled:0,inFlight:0};
   const at = '2026-11-15T00:00:00.000Z';
   await owner.delivery('audit',{start,end:at,baseline:null,current:{...zero,produced:4,dropped:2,timedOut:2}});
-  await owner.delivery('audit',{start:at,end,baseline:{...zero,produced:4,dropped:2,timedOut:2},current:zero});
+  // A restart between otherwise monotone windows is a reset as well.
+  await owner.delivery('audit',{start:at,end,baseline:zero,current:zero});
   await owner.loss('audit','observer-A','observer_loss');
   const events = await owner.inspect();
   expect(events.filter(e=>e.kind==='authorization')).toHaveLength(0);
@@ -292,4 +293,84 @@ it('never invokes an accessor while freezing source headers or reading projected
     expect(await r.inspect()).toEqual([]);
   }
   expect(reads).toBe(0);
+}));
+
+it('keeps the higher source bound across clock skew and rejects a conflicting definition',()=>local(async store=>{
+  const c = config(store);
+  const later = '2027-01-02T00:00:00.000Z';
+  const from = (version:number,now:string,digest=definition) => createGovernanceRecorder({...c,now:()=>now,
+    lifecycleStore:{read:async()=>({...identity,version,idempotencyKey:'one',definitionHash:digest,state:{format:5,definition:digest}}),
+      events:async (_s,_id,after=0)=>Array.from({length:version-after},(_,i)=>fixture(after+i+1))}});
+  await from(1,later).collect();
+  // A different collector's clock reads earlier but it sees a newer, append-only source.
+  await from(2,end).collect();
+  const reader = from(2,later);
+  const saved = await reader.snapshot();
+  expect(saved.sources[0]).toMatchObject({count:2,cursor:2,highWater:2,end});
+  await expect(from(2,later,'1'.repeat(64)).collect()).rejects.toMatchObject({code:'CONFLICT'});
+  expect(await reader.snapshot()).toEqual(saved);
+  expect(()=>buildEvidenceBundle({...saved,sources:[{...saved.sources[0],count:1}]},period)).toThrow();
+}));
+
+it('reports compacted ranges outside the quarter without counting them as dated activity',()=>local(async store=>{
+  const runId = 'compacted';
+  const rows:RunEvent[] = [
+    {runId,sequence:2,timestamp:'2026-09-30T23:59:59.999Z',type:'events.gap',metadata:{from:1,to:2}},
+    {runId,sequence:3,timestamp:start,type:'model.started',metadata:{step:1,modelCall:1}},
+    {runId,sequence:6,timestamp:end,type:'events.gap',metadata:{from:4,to:6}}
+  ];
+  const runs = {read:async()=>({runId,lastSequence:6,agentId:'fixture',replicaId:'local',cancelRequested:false,
+    leaseExpiresAtMs:1,status:'running' as const,snapshot:{}}),events:async()=>rows};
+  const r = createGovernanceRecorder({...config(store,[{type:'run',instance:'runtime',runId,start}]),runs});
+  await r.collect();
+  const frozen = await r.snapshot();
+  const files = buildEvidenceBundle(frozen,period);
+  expect(verifyEvidenceBundle(files)).toMatchObject({valid:true,status:'partial',events:1});
+  expect(files['events.ndjson']).not.toContain('compaction');
+  const gaps = JSON.parse(files['gaps.json']);
+  expect(gaps.issues).toEqual(expect.arrayContaining([
+    expect.objectContaining({reason:'compaction',from:1,to:2}),
+    expect.objectContaining({reason:'compaction',from:4,to:6})
+  ]));
+  const manifest = JSON.parse(files['manifest.json']);
+  manifest.provenance.sources[0].count = 4;
+  expect(verifyEvidenceBundle({...files,'manifest.json':JSON.stringify(manifest)+'\n'}).valid).toBe(false);
+}));
+
+it('admits audit-loss writes and source handles only with the corresponding grants',()=>local(async store=>{
+  let opened = 0;
+  const c = config(store,[auth,{type:'code',instance:'phase',runId:definition,phaseId:'run',start}]);
+  const options = {...c,codeStore:store,codeAudit:()=>{opened++;return {inspect:async()=>undefined};}};
+  const reader = createGovernanceRecorder({...options,authority:{...c.authority,allow:['governance:read']}});
+  await reader.inspect();
+  await expect(reader.collect()).rejects.toMatchObject({code:'PERMISSION_DENIED'});
+  expect(opened).toBe(0);
+  const capturer = createGovernanceRecorder({...options,authority:{...c.authority,allow:['governance:capture']}});
+  await expect(capturer.loss('audit','id','reset')).rejects.toMatchObject({code:'PERMISSION_DENIED'});
+  await capturer.collect();
+  expect(opened).toBe(1);
+  expect(await reader.inspect()).toEqual([]);
+}));
+
+it('rejects invalid observation times before they can prevent future reads',()=>local(async store=>{
+  const r = createGovernanceRecorder(config(store,[auth]));
+  await expect(r.auditSink('audit')({...audit,timestamp:'2027-02-01T00:00:00.000Z'},{signal})).rejects.toThrow();
+  await r.auditSink('audit')(audit,{signal});
+  expect((await r.snapshot()).events).toHaveLength(1);
+}));
+
+it('resolves candidate versions at effective boundaries and reports ambiguity',()=>local(async store=>{
+  const r = createGovernanceRecorder(config(store,[auth,{instance:'registry',type:'registry',start}]));
+  const at = '2026-11-01T00:00:00.000Z';
+  const policy = {kind:'policy',policy:'alpha',version:audit.decision.policyVersion,approval:null,
+    change:'first',source:'store',artifactDigest:null,until:at} as const;
+  await r.context('registry','a',start,policy);
+  await r.context('registry','b',at,{...policy,change:'second',until:null});
+  await r.auditSink('audit')({...audit,timestamp:at},{signal});
+  const before = buildEvidenceBundle(await r.snapshot(),period);
+  expect(before['gaps.json']).not.toContain('unknown_policy');
+  await r.context('registry','c',start,{...policy,policy:'beta',change:'third',until:null});
+  const after = buildEvidenceBundle(await r.snapshot(),period);
+  expect(after['gaps.json']).toContain('unknown_policy');
+  expect(verifyEvidenceBundle(after).valid).toBe(true);
 }));

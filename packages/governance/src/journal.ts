@@ -28,7 +28,11 @@ export function journal(store: AggregateStore, scope: string, initial: Bounds) {
 
   async function commit(batch: GovernanceEvent[], signal?: AbortSignal, scan?: Partial<Bounds>) {
     check(batch.length <= 1000);
-    for (const event of batch) checkFact(event,initial);
+    for (const event of batch) {
+      checkFact(event,initial);
+      check(event.scope === scope && (!event.occurred || event.occurred <= event.captured));
+    }
+    if (scan?.end && initial.start) check(initial.start <= scan.end);
     for (let attempt=0; attempt<8; attempt++) {
       cancelled(signal);
       const {version,state} = await read();
@@ -46,7 +50,6 @@ export function journal(store: AggregateStore, scope: string, initial: Bounds) {
         }
         const events: { type:string; data:JsonObject }[] = [];
         for (const e of batch) {
-          check(e.scope === scope && e.source === key.id);
           const signature = fingerprint(e);
           if (state.seen[e.id]) {
             if (state.seen[e.id] !== signature) conflict();
@@ -61,8 +64,21 @@ export function journal(store: AggregateStore, scope: string, initial: Bounds) {
           events.push({ type:'governance.v1', data:e });
         }
         const old = hash(b);
-        if (scan && (scan.highWater ?? -1) >= (b.highWater ?? -1) && (!b.end || (scan.end ?? '') >= b.end))
-          Object.assign(b,scan);
+        // CAS retries can observe another collector's newer page. Source progress wins
+        // over wall time. Never mix a newer cursor with an older definition or bound.
+        if (scan && (scan.highWater ?? -1) >= (b.highWater ?? -1)) {
+          const advanced = (scan.highWater ?? -1) > (b.highWater ?? -1);
+          if (!advanced && scan.definition && b.definition && scan.definition !== b.definition) conflict();
+          if (scan.definition && scan.definition === b.definition && b.version && scan.version && b.version !== scan.version)
+            conflict();
+          if (advanced || !b.end || (scan.end ?? '') >= b.end) {
+            const version = scan.definition === b.definition ? scan.version ?? b.version : scan.version;
+            Object.assign(b,scan);
+            if (version) b.version = version;
+            if (b.cursor === b.highWater && b.issues.includes('truncated')) b.issues = [];
+          }
+        }
+        check(b.highWater === null || b.cursor <= b.highWater);
         if (!events.length && hash(b) === old) return;
         cancelled(signal);
         await store.update({ ...key,expectedVersion:version,state,events });
@@ -83,7 +99,7 @@ export function journal(store: AggregateStore, scope: string, initial: Bounds) {
         if (events.length === state.bounds.count) break;
         check(row.sequence === events.length+1 && row.type === 'governance.v1');
         const e = parse(eventSchema,plain(row.data,65536));
-        check(state.seen[e.id] === fingerprint(e));
+        check(e.scope === scope && e.source === key.id && state.seen[e.id] === fingerprint(e));
         events.push(e);
       }
     }

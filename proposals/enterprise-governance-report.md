@@ -116,7 +116,18 @@ Paths are relative to the checkout. Governance implementation files are under [p
 | P1.4 Operator guide | Documented | Access, storage, loss monitoring, rotation, legal holds, restore, verification limits, incident handling and responsibilities |
 | Integration and compatibility | Verified within checks below | Lockfile, facade, docs index, API stability and report, changelog, portable and packed probes. Maintainers must review the additive public contract |
 
-## Verification log
+## Security and architecture review before PR
+
+The follow-up engineering review covered admission, host-owned identity, the projection allowlist, durable recovery, time-scoped evidence, offline verification, filesystem publication and package boundaries. The existing in-process trust assumptions still apply. This review provides no independent audit or standards certification.
+
+- Source handles open behind capture admission. Authorization delivery and loss reports require the audit grant. Existing read and export checks remain separate.
+- Conditional updates bind progress to the source sequence even across clock skew. Conflicting definitions at the same bound are refused. Version metadata survives a later read without a version map. Synchronize clocks before resuming a source with future timestamps.
+- Compaction markers preserve missing ranges across quarter boundaries without contributing extra dated activity. Snapshot and verifier consistency checks cover discarded positions, stream counts and capture times. Counter resets between windows are visible.
+- Policy matching walks effective intervals once after sorting. The CLI rejects ambiguous duplicate JSON members. Offline parsing bounds the number of lines before decoding individual facts.
+
+The reviewed revision passed 25 governance tests plus nine durable Code Mode tests with local SQLite and disposable PostgreSQL. Build, test type checks, API report, docs, edge build, secret scan, version, facade and diff checks passed. The packed core passed all 76 entry points, 69 without optional peers, and both CLI operations. Its archive measured 5,520,303 compressed bytes, 23,875,307 unpacked bytes and 2,447 files. See the PR checks for the full matrix on the reviewed changes.
+
+## Implementation verification log before the follow-up review
 
 Local Windows, Node 24.14.1 and pnpm 10.17.1. Package resolution stayed offline. Database testing used in-memory and file-backed SQLite plus temporary, password-protected PostgreSQL clusters listening on loopback only. The clusters were stopped and removed. Counts overlap and must not be summed.
 

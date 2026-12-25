@@ -59,6 +59,24 @@ async function publish(files:EvidenceBundle,target:string,signal:AbortSignal) {
   }
 }
 
+/** JSON.parse keeps only the last value for a repeated member. Count separators in
+ * the parsed JSON text and its round trip to reject ambiguous snapshots, including
+ * duplicate escaped names. Parsing supplies all grammar checks. */
+function snapshotInput(text:string):unknown {
+  const value:unknown = JSON.parse(text);
+  function members(input:string) {
+    let quoted = false, count = 0;
+    for (let i=0; i<input.length; i++) {
+      if (quoted && input[i] === '\\') i++;
+      else if (input[i] === '"') quoted = !quoted;
+      else if (!quoted && input[i] === ':') count++;
+    }
+    return count;
+  }
+  if (members(text) !== members(JSON.stringify(value))) throw new Error();
+  return value;
+}
+
 export async function governanceFiles(action:'export'|'verify',input:string,output:string|undefined,
   framework:string|undefined,period:string|undefined,signal:AbortSignal):Promise<EvidenceVerification> {
   try {
@@ -67,7 +85,7 @@ export async function governanceFiles(action:'export'|'verify',input:string,outp
       if (!period || framework !== 'iso-42001' || !output) throw new Error();
       const target = await localEvidencePath(output);
       const {content} = await read(path,limit,signal);
-      const bundle = buildEvidenceBundle(JSON.parse(content),{framework,period});
+      const bundle = buildEvidenceBundle(snapshotInput(content),{framework,period});
       const result = verifyEvidenceBundle(bundle);
       if (result.valid) await publish(bundle,target,signal);
       return result;

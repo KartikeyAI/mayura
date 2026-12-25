@@ -84,7 +84,10 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
   const ordered = [...all].sort((a,b)=>compare(a.source,b.source) || (a.position ?? 0)-(b.position ?? 0)
     || compare(a.captured,b.captured) || compare(a.id,b.id));
   const selected = ordered.filter(e=>e.occurred === null || (e.occurred >= start && e.occurred < end)
-    || (e.kind === 'delivery' && e.data.start < end && e.occurred >= start));
+    || (e.kind === 'delivery' && e.data.start < end && e.occurred >= start)
+    // The marker is dated, but the discarded run events have no individual timestamps.
+    // Keep the range as coverage context even when the marker is outside this quarter.
+    || (e.kind === 'gap' && e.data.reason === 'compaction'));
   for (const b of s.sources.sort((a,b)=>compare(a.source,b.source))) {
     for (const issue of b.issues) gap(b.source,issue);
     if (!b.start || b.start > start || !b.end || b.end < end) gap(b.source,'window');
@@ -92,14 +95,20 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
     else if (b.cursor < b.highWater) gap(b.source,'truncated',b.cursor+1,b.highWater);
     if (b.type === 'authorization') {
       let next = start;
-      for (const e of selected.filter(e=>e.source === b.source && e.kind === 'delivery')
-        .sort((a,b)=>compare(a.occurred!,b.occurred!))) {
-        if (e.kind !== 'delivery' || !e.occurred) continue;
+      const deliveries = selected.filter(e=>e.kind === 'delivery').filter(e=>e.source === b.source)
+        .sort((a,b)=>compare(a.data.start,b.data.start) || compare(a.occurred!,b.occurred!));
+      let previous:typeof deliveries[number] | undefined;
+      for (const e of deliveries) {
+        if (!e.occurred) continue;
         if (e.data.start > next) gap(b.source,'unobserved');
         if (e.occurred > next) next = e.occurred;
         const {baseline:before,end:after} = e.data;
+        const decreased = (a:typeof after,b:typeof after) =>
+          Object.entries(a).some(([k,v])=>k !== 'inFlight' && b[k as keyof typeof b] < v);
         if (!before) gap(b.source,'unknown_baseline');
-        else if (Object.entries(before).some(([k,v])=>k !== 'inFlight' && after[k as keyof typeof after] < v)) gap(b.source,'reset');
+        else if (decreased(before,after) || (previous && previous.occurred! <= e.data.start && decreased(previous.data.end,before)))
+          gap(b.source,'reset');
+        if (!previous || previous.occurred! <= e.occurred) previous = e;
         if (after.inFlight || before?.inFlight) gap(b.source,'in_flight');
         if (['failed','timedOut','dropped','cancelled'].some(k=>after[k as keyof typeof after] > (before?.[k as keyof typeof after] ?? 0)))
           gap(b.source,'delivery_loss');
@@ -109,7 +118,7 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
   }
   for (const e of selected) {
     if (e.occurred === null) { undated.push(e); gap(e.source,'undated',e.position,e.position); }
-    else if (e.occurred >= end) windows.push(e);
+    else if (e.occurred < start || e.occurred >= end) windows.push(e);
     else events.push(e);
     if (e.kind === 'gap') gap(e.source,e.data.reason,e.data.from,e.data.to);
     if (e.kind === 'lifecycle' && e.data.event === 'lifecycle.step.completed' && !e.data.outcome)
@@ -147,18 +156,23 @@ function render(s:GovernanceSnapshot, options:ReviewOptions): EvidenceBundle {
     if (!e.data.modelVersion) gap(e.source,'unknown_version');
   }
   // No policy ID is present in the core audit contract. A version match is a candidate only.
-  const versions = new Map<string,typeof policies>();
-  for (const p of policies) {
-    const group = versions.get(p.data.version) ?? [];
-    group.push(p);
-    versions.set(p.data.version,group);
+  // Sweep half-open intervals once. Many policy authorities may reuse a version
+  // string, so a per-decision scan could become quadratic within a single snapshot.
+  const versions = new Map<string,number>();
+  const expiring = policies.filter(p=>p.data.until).sort((a,b)=>compare(a.data.until!,b.data.until!));
+  let opened = 0, closed = 0;
+  function adjust(version:string,delta:number) {
+    versions.set(version,(versions.get(version) ?? 0)+delta);
+  }
+  for (const e of chronological) {
+    if (e.kind !== 'authorization' || e.occurred! < start) continue;
+    while (opened < policies.length && policies[opened]!.occurred! <= e.occurred!)
+      adjust(policies[opened++]!.data.version,1);
+    while (closed < expiring.length && expiring[closed]!.data.until! <= e.occurred!)
+      adjust(expiring[closed++]!.data.version,-1);
+    if (versions.get(e.data.policyVersion) !== 1) gap(e.source,'unknown_policy');
   }
   for (const e of events) {
-    if (e.kind === 'authorization') {
-      const candidates = versions.get(e.data.policyVersion) ?? [];
-      if (candidates.filter(p=>p.occurred! <= e.occurred! && (!p.data.until || p.data.until > e.occurred!)).length !== 1)
-        gap(e.source,'unknown_policy');
-    }
     if (e.kind === 'runtime' && (e.data.event === 'model.completed' || e.data.event === 'model.started')) {
       uses.push(e);
       if (e.data.event === 'model.completed') gap(e.source,'unknown_version',e.position,e.position);
@@ -217,17 +231,17 @@ export function verifyEvidenceBundle(input:unknown):EvidenceVerification {
     const m = decode(files['manifest.json']) as unknown as {provenance:unknown;period:string;counts:{gaps:number;events:number}};
     const context = parse(header,m.provenance);
     const g = decode(files['gaps.json']) as unknown as {undated:GovernanceEvent[];windows:GovernanceEvent[]};
-    const lines = files['events.ndjson'].split('\n');
+    const lines = files['events.ndjson'].split('\n',12002);
     check(lines.length <= 12001 && lines.pop() === '');
     check(Array.isArray(g.undated) && Array.isArray(g.windows));
     const inventory = decode(files['inventory.json']) as unknown as {prior:GovernanceEvent[]};
-    const policies = files['policies.ndjson'].split('\n');
+    const policies = files['policies.ndjson'].split('\n',12002);
     check(policies.length <= 12001 && policies.pop() === '' && Array.isArray(inventory.prior));
     const prior = policies.map(s=>decode(s) as unknown as {context:boolean;event:GovernanceEvent})
       .filter(p=>p.context).map(p=>p.event);
-    const events = [...lines.map(decode),...g.undated,...g.windows,...inventory.prior,...prior] as GovernanceEvent[];
+    check(lines.length + g.undated.length + g.windows.length + inventory.prior.length + prior.length <= 12000);
+    const events = [...lines.map(decode),...g.undated,...g.windows,...inventory.prior,...prior];
     const safe = validate({...context,events},true);
-    safe.events.sort((a,b)=>compare(a.source,b.source) || (a.position ?? 0)-(b.position ?? 0));
     const expected = render(safe,{framework:'iso-42001',period:m.period});
     check(evidenceFiles.every(k=>expected[k] === files[k]));
     return {valid:true,status:m.counts.gaps ? 'partial':'valid',gaps:m.counts.gaps,events:m.counts.events};
