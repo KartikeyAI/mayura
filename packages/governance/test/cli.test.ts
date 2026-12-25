@@ -44,7 +44,11 @@ it('runs the starter, recovers, exports through the executable and rejects tampe
     const attempt = cli('export','--input',bad,'--framework','iso-42001','--period',period,'--output',join(root,'invalid'));
     expect(attempt.status).toBe(1);
     expect(attempt.stdout+attempt.stderr).not.toContain('SENTINEL');
-    const duplicate = (await readFile(input,'utf8')).replace('{','{"sc\\u006fpe":"SENTINEL",');
+    // Insert one escaped alias at the root. A last-key-wins parser would hide it.
+    const snapshot = (await readFile(input, 'utf8')).trimStart();
+    expect(snapshot[0]).toBe('{');
+    const duplicate = '{"sc\\u006fpe":"SENTINEL",' + snapshot.slice(1);
+    expect(JSON.parse(duplicate)).toEqual(JSON.parse(snapshot));
     await writeFile(bad,duplicate);
     const ambiguous = cli('export','--input',bad,'--framework','iso-42001','--period',period,'--output',join(root,'invalid'));
     expect(ambiguous.status).toBe(1);
