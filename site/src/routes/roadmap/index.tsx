@@ -4,7 +4,7 @@ import { pageMeta, site } from '../../lib/site';
 export const Route = createFileRoute('/roadmap/')({
   head: () => pageMeta({
     title: 'Roadmap · Mayura',
-    description: 'See what shipped in Mayura 1.4 and what we plan to qualify next across agent UI, retrieval and deployment.',
+    description: 'Explore the Enterprise Governance Toolkit in Mayura 1.5 and our plans for agent UI, retrieval and deployment.',
     path: '/roadmap/',
   }),
   component: Roadmap,
@@ -78,6 +78,14 @@ const stages: Stage[] = [
       { title: 'Editable Tailwind', text: 'Copy workspace source through shadcn and let your app build its utility classes. The npm package also offers a Tailwind v4 entry point and compiled CSS.' },
       { title: 'Reconnect to a run', text: 'Authorized read-only AG-UI observation restores the transcript and pending approval. The Mayura AG-UI adapter remains experimental.' },
       { title: 'Typed reply cards', text: 'Show tables, allowlisted downloads and confirmations, or register your own renderer. Your server authorizes actions that write.' },
+    ],
+  },
+  {
+    label: '1.5', title: 'Enterprise Governance Toolkit', status: 'shipped',
+    summary: 'Trace a refund from a policy decision to a recorded payment outcome, even after a restart.',
+    items: [
+      { title: 'Inspect workflow history', text: 'See authorization, human approval and execution separately. If an outcome is unknown, keep that uncertainty visible alongside any later reconciliation.' },
+      { title: 'Review evidence offline', text: 'Export scoped records for a quarter, verify their internal consistency and inspect known gaps without sharing the operational database.' },
     ],
   },
   {
@@ -190,6 +198,12 @@ function RoadmapStage({ stage }: { stage: Stage }) {
           <Link to="/docs/$/" params={{ _splat: 'project/whats-new' }} hash="mayura-14" className="font-medium text-primary hover:underline">What’s new in 1.4</Link>
           <Link to="/ui/" className="font-medium text-primary hover:underline">Explore the UI gallery</Link>
           <Link to="/docs/$/" params={{ _splat: 'guides/nextjs' }} hash="agent-workspace-example" className="font-medium text-primary hover:underline">Run the Next.js example</Link>
+        </p>
+      )}
+      {stage.label === '1.5' && (
+        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link to="/docs/$/" params={{ _splat: 'project/whats-new' }} hash="mayura-15" className="font-medium text-primary hover:underline">What’s new in 1.5</Link>
+          <Link to="/docs/$/" params={{ _splat: 'guides/enterprise-governance' }} hash="run-the-refund-example" className="font-medium text-primary hover:underline">Run the refund example</Link>
         </p>
       )}
     </li>

@@ -1,5 +1,6 @@
 // Checks the built site in dist/client the way GitHub Pages will serve it:
 //   - every docs page in docs/README.md's navigation, the home page and 404.html were prerendered;
+//   - the release overview and roadmap lead with the current framework release series;
 //   - every UI component detail page was prerendered;
 //   - every link, script, stylesheet and image on every page resolves to a file under the base path, and every
 //     #anchor exists on the page it points to;
@@ -34,6 +35,18 @@ const idsOf = file => {
 const htmlFiles = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap(entry =>
   entry.isDirectory() ? htmlFiles(join(directory, entry.name)) : entry.name.endsWith('.html') ? [join(directory, entry.name)] : []);
 const pages = htmlFiles(output);
+
+// The home page uses the workspace version. Patch releases can share a minor release overview.
+const { version } = JSON.parse(readFileSync(join(site, '..', 'package.json'), 'utf8'));
+const series = version.split('.').slice(0, 2).join('.');
+const checkRelease = (route, label, pattern) => {
+  const file = fileFor(base + route);
+  const actual = file && pattern.exec(readFileSync(file, 'utf8'))?.[1];
+  if (actual !== series) problems.push(`${route} ${label}: expected Mayura ${series}, found ${actual ?? 'no release'}`);
+};
+checkRelease('docs/project/whats-new/', 'title', /<h1\b[^>]*>[^<]*Mayura (\d+\.\d+)\b/u);
+checkRelease('docs/project/whats-new/', 'first release', /<h2\b[^>]*id="mayura-[^"]+"[^>]*>.*?Mayura (\d+\.\d+)\b/u);
+checkRelease('roadmap/', 'latest release', /id="latest-release"[^]*?<span\b[^>]*>v(?:<!-- -->)?(\d+\.\d+)\b/u);
 
 // Every section of site/content and every article in it (site/content/guides/x.md is guides/x/).
 const contentRoot = join(site, 'content');
