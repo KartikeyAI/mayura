@@ -1,17 +1,17 @@
 {
   "name": "mayura-workspace",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "author": {
     "name": "Aryabh",
     "email": "dev@rokad.co"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/KartikeyAI/mayura.git"
+    "url": "git+https://github.com/mayurajs/mayura.git"
   },
-  "homepage": "https://github.com/KartikeyAI/mayura#readme",
+  "homepage": "https://mayurajs.com/",
   "bugs": {
-    "url": "https://github.com/KartikeyAI/mayura/issues"
+    "url": "https://github.com/mayurajs/mayura/issues"
   },
   "private": true,
   "license": "Apache-2.0",

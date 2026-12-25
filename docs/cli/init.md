@@ -141,7 +141,7 @@ The framework notebooks first use `npm run setup` to create a local session, the
 dedicated guide for your framework. This demonstration identity must be replaced before opening the app to customers.
 
 Browse the source at
-[packages/cli/starters](https://github.com/KartikeyAI/mayura/blob/main/packages/cli/starters).
+[packages/cli/starters](https://github.com/mayurajs/mayura/blob/main/packages/cli/starters).
 
 ## Templates
 
@@ -160,7 +160,7 @@ Browse the source at
 | `capability-policy` | A tool that needs an explicit permission, granted and denied | none |
 
 Browse the source at
-[packages/cli/templates](https://github.com/KartikeyAI/mayura/blob/main/packages/cli/templates).
+[packages/cli/templates](https://github.com/mayurajs/mayura/blob/main/packages/cli/templates).
 
 ## mayura.project.json, validate and inspect
 

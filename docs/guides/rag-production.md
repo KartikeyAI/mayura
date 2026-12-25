@@ -45,4 +45,4 @@ The offline release check made no provider calls and reran no queries. The origi
 latency, recovery, security and 600-query gates still apply.
 
 The versioned release receipt records the passed gates, phase digests and measured latency.
-[Loki v28 release receipt](https://github.com/KartikeyAI/mayura/blob/ff69ac1e559b4360f2befffe35f13aece1b4ba89/compatibility/rag-modal-pinecone-loki-production-v1.json)
+[Loki v28 release receipt](https://github.com/mayurajs/mayura/blob/ff69ac1e559b4360f2befffe35f13aece1b4ba89/compatibility/rag-modal-pinecone-loki-production-v1.json)

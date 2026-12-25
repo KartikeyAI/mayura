@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "packages": [
+    {
+      "name": "mayura",
+      "version": "1.5.0"
+    },
+    {
+      "name": "@mayurajs/storage-mongodb",
+      "version": "1.4.1"
+    },
+    {
+      "name": "@mayurajs/storage-mysql",
+      "version": "1.4.1"
+    }
+  ],
+  "notes": "## Mayura 1.5.0\n\nA reviewer can now reconstruct a refund from its authorization decisions through approval, execution and reconciliation. The optional `mayura/governance` entry point and offline CLI export scoped evidence and flag missing coverage. Existing applications keep their current behavior.\n\n- [Run the local refund example](https://mayurajs.com/docs/guides/enterprise-governance/) with SQLite, a scripted agent and a fake payment gateway. Inspect the recovered history, export an evidence package and verify its internal consistency offline. Verification does not establish completeness or ISO/IEC 42001 compliance.\n- Upgrade `@mayurajs/storage-mongodb` and `@mayurajs/storage-mysql` to `1.4.1` for the updated database drivers. Other extensions retain their independent versions.\n- Update your Git remote to `https://github.com/mayurajs/mayura.git`. The SDK, CLI and npm package names are unchanged."
+}

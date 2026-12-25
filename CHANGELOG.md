@@ -4,6 +4,9 @@ All notable changes to Mayura are recorded here. The format follows Keep a Chang
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-25
+
+- Update repository links, CLI project guides, npm metadata and release checks for [mayurajs/mayura](https://github.com/mayurajs/mayura).
 - Refresh MongoDB and MySQL drivers and the workspace WebSocket resolutions. Document the [Northflank consumer override](docs/integrations/sandbox-northflank.md#install) needed to match the tested archive dependency.
 
 - Add the optional Mayura Enterprise Governance Toolkit in `mayura/governance`, scoped evidence collection, offline `governance export` and `governance verify`, and a [local refund demonstration](docs/guides/enterprise-governance.md). No changes to default execution.
@@ -117,7 +120,7 @@ All notable changes to Mayura are recorded here. The format follows Keep a Chang
 
 ### Validation status (2026-10-21)
 
-- Full release-branch CI passed: all 13 jobs in [qualification run 39576846216](https://github.com/KartikeyAI/mayura/actions/runs/39576846216)
+- Full release-branch CI passed: all 13 jobs in [qualification run 39576846216](https://github.com/mayurajs/mayura/actions/runs/39576846216)
   succeeded at `f443c76e822eef27b143d318d748ed513599e00c`, covering six Linux/macOS/Windows Node 22/24 consumers,
   four database shards, runtime compatibility and both container jobs. The documentation follow-up, newer `main`
   changes and pull-request merge commit require their own green checks before release.

@@ -323,6 +323,8 @@ jobs:
             node scripts/release-finalize.mjs --published "$VERSION"
           fi
           IFS= read -r release_tag < "$RUNNER_TEMP/mayura-release-tags"
+          # A package plan ID is an artifact key. Use the core tag for the public release title.
+          if [[ "$release_tag" == v* ]]; then VERSION="${release_tag#v}"; fi
           staged=.artifacts/full-release
           assets=("$staged"/tarballs/*.tgz "$staged/release-manifest.json" "$staged/sbom.cdx.json" "$staged/receipt.json" "$staged/qualification.json" "$staged/registry-verification.json")
           if [ -n "$PLAN" ]; then assets+=("$staged/mixed-install-verification.json" "$PLAN"); fi

@@ -5,7 +5,7 @@ export const site = {
     + 'review exact tool changes, and approve writes in a React workspace.',
   origin: import.meta.env.SITE_ORIGIN,
   version: import.meta.env.MAYURA_VERSION,
-  repository: 'https://github.com/KartikeyAI/mayura',
+  repository: 'https://github.com/mayurajs/mayura',
   npm: 'https://www.npmjs.com/package/mayura',
 };
 

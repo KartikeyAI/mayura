@@ -17,7 +17,7 @@ until you grant it, every run has a hard budget, and a durable step that may hav
 
 We make Mayura, so read this with that in mind. We checked every statement about the Agents SDK against its own
 documentation, repository and npm listing, and link the sources at the end. If something here is wrong or out of date,
-please [tell us](https://github.com/KartikeyAI/mayura/issues).
+please [tell us](https://github.com/mayurajs/mayura/issues).
 
 *The October 12, 2026 baseline used the OpenAI Agents SDK (`@openai/agents`) 0.20.0. Mayura's side reflects 1.4.0.
 OpenAI's streaming and human-in-the-loop documentation were checked on November 25, 2026.*

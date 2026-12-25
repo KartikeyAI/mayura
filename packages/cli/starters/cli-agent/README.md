@@ -1,6 +1,6 @@
 # Command-line assistant
 
-An AI assistant for your terminal, built on [Mayura](https://github.com/KartikeyAI/mayura). Chat with it, or ask it one
+An AI assistant for your terminal, built on [Mayura](https://github.com/mayurajs/mayura). Chat with it, or ask it one
 thing and get one answer, about the folder you run it in. It can list, read and search files there, write files you
 confirm first, ask you a question when it is stuck, and load skills (`SKILL.md` folders) for tasks that need a
 procedure. It never leaves that folder and never opens `.env` files, `.git` or `node_modules`.

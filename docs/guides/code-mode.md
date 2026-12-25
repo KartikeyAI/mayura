@@ -211,7 +211,7 @@ digest) you grant to the runtime, together with `tool:<phase tool id>`. The phas
 nested tools and reserves the program's maximum tool cost up front, releasing what it did not use. A phase allows at
 most 64 tool calls. `audit.inspect(runId, phaseId)` returns the stored record, which never includes `programError`.
 
-The [`code-mode-workflow` template](https://github.com/KartikeyAI/mayura/blob/main/packages/cli/templates/code-mode-workflow.ts)
+The [`code-mode-workflow` template](https://github.com/mayurajs/mayura/blob/main/packages/cli/templates/code-mode-workflow.ts)
 is a complete, runnable version.
 
 ## Good to know

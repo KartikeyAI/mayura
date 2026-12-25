@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       # The base path and host come from the repository's Pages settings: "/" and mayurajs.com once the custom domain
-      # is set, "/mayura" and kartikeyai.github.io until then. Links always use https: Pages serves every site over it,
+      # is set, "/mayura" and mayurajs.github.io until then. Links always use https: Pages serves every site over it,
       # while the origin output says http until "Enforce HTTPS" is on.
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d

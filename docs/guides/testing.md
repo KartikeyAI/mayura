@@ -139,7 +139,7 @@ call) and its execution `receipt`.
 An agent exposed with `agentAsTool` needs a runtime to start the child; test it inside a runtime.
 
 **Test child agents.** Give the parent and child scripted models with different ids, and grant `agent:delegate` plus
-both model ids. The [complete example](https://github.com/KartikeyAI/mayura/blob/main/examples/agent-orchestration.mjs)
+both model ids. The [complete example](https://github.com/mayurajs/mayura/blob/main/examples/agent-orchestration.mjs)
 runs a parent that calls a child through `agentAsTool`, with no key and no network.
 
 ## Streaming

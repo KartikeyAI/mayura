@@ -14,7 +14,7 @@ never run again.
 
 We make Mayura, so read this with that in mind. We checked every statement about Mastra against its own documentation,
 repository and npm listing, and link the sources at the end. If something here is wrong or out of date, please
-[tell us](https://github.com/KartikeyAI/mayura/issues).
+[tell us](https://github.com/mayurajs/mayura/issues).
 
 *The September 29, 2026 baseline used Mastra (`@mastra/core`) 1.71.0. Mayura's side reflects 1.4.0. Mastra's Studio,
 AI SDK UI, and approval documentation were checked on November 25, 2026. Catalog counts retain the baseline date.*

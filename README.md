@@ -1,7 +1,7 @@
 # Mayura
 
 [![npm](https://img.shields.io/npm/v/mayura?label=npm)](https://www.npmjs.com/package/mayura)
-[![CI](https://github.com/KartikeyAI/mayura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KartikeyAI/mayura/actions/workflows/ci.yml)
+[![CI](https://github.com/mayurajs/mayura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mayurajs/mayura/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 Mayura is a TypeScript framework for building AI agents, typed tools and durable workflows. You describe an agent with
@@ -11,6 +11,23 @@ outputs are validated at every boundary, and when something can't be known for s
 Mayura says so rather than guessing. When a task outgrows a single run, the same agents and tools become steps in
 durable workflows that wait for people, timers and events, and survive restarts. It is one npm package, `mayura`,
 with a CLI that scaffolds, runs and operates your project.
+
+[Documentation](https://mayurajs.com/docs/) · [Starters](https://mayurajs.com/starters/) · [GitHub](https://github.com/mayurajs/mayura)
+
+## Review a refund after a restart
+
+Did a reviewer approve the refund? Did the payment actually go through? The optional
+[Enterprise Governance Toolkit](docs/guides/enterprise-governance.md) records these as separate facts.
+In a built repository checkout with SQLite available, run the example without a model key or payment account.
+
+```sh
+node examples/governed-refund.mjs governance-demo
+```
+
+The example reopens the database, resumes the workflow and checks that the gateway issued one payment.
+Use the printed quarter with `mayura governance export`, then run `mayura governance verify` offline.
+The report lists gaps in the evidence. Verification checks internal consistency and cannot establish
+completeness or ISO/IEC 42001 compliance.
 
 ## Features
 
@@ -52,8 +69,8 @@ with a CLI that scaffolds, runs and operates your project.
   configure it.
 - **Deploy anywhere.** `mayura deploy` to Docker, Compose, Kubernetes and eleven platforms, from Fly.io and Cloud Run
   to AWS Lambda and Cloudflare. Runs on Node.js, Bun, Deno, Cloudflare Workers and Vercel Edge.
-- **105 integration packages.** Optional `@mayurajs/*` packages, released with `mayura`: see the
-  [list](docs/reference/integrations.md).
+- **Optional integrations.** Install [independently versioned adapters](docs/reference/integrations.md) as needed.
+- **Agent Workspace.** Use [@mayurajs/ui](docs/integrations/ui.md) for chat, approvals and citations with React.
 - **Test offline.** Scripted models run agents, tools and workflows without a network or an API key.
 
 ## Quickstart
@@ -149,10 +166,8 @@ npx mayura init --starter support-agent --directory my-agent
 npx mayura init --starter support-agent --directory my-agent --apply
 ```
 
-`init` always shows its plan first and writes only with `--apply`. Four starters are complete server projects with a
-worker, tests and deployment files: `support-agent`, `approval-workflow`, `research-team` and `event-automation`. The
-fifth, `cli-agent`, is a command-line assistant you chat with in a terminal. There are also eight small single-file
-templates (`mayura templates`).
+`init` always shows its plan first and writes only with `--apply`. Choose from twelve starters, including
+`approval-workflow`, `nextjs`, `cli-agent` and `rag-modal-pinecone`. For a single-file example, run `mayura templates`.
 
 Inside a project:
 
@@ -189,7 +204,7 @@ the docs for the exact version you have installed.
 
 ## Author and team
 
-Mayura is created by **Aryabh** ([dev@rokad.co](mailto:dev@rokad.co)). The team section is coming soon.
+Mayura is created by **Aryabh** ([dev@rokad.co](mailto:dev@rokad.co)).
 
 Mayura is open source under the [Apache-2.0 license](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute,
 [SECURITY.md](SECURITY.md) to report a vulnerability and [SUPPORT.md](SUPPORT.md) for support.

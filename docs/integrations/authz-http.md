@@ -4,7 +4,7 @@ description: "External scoped authorization through a bounded HTTP policy protoc
 package: "@mayurajs/authz-http"
 vendor: "HTTP authorization"
 logo: "mayura"
-website: "https://github.com/KartikeyAI/mayura"
+website: "https://github.com/mayurajs/mayura"
 area: "authz"
 ---
 
