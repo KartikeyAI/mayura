@@ -12,6 +12,11 @@ for (const [starter, route] of Object.entries(routes)) it(`plans ${starter} sour
   expect(plan.changes.map(change => change.path)).toEqual(expect.arrayContaining([route, 'server/application.mjs', 'server/auth.mjs', 'server/workflows.mjs', 'server/worker.mjs', '.env.example', 'Dockerfile', 'compose.yaml', 'test/server.test.mjs', 'AGENTS.md']));
   await expect(readFile(join(target, 'package.json'))).rejects.toMatchObject({ code: 'ENOENT' });
   await applyProjectPlan(plan);
+  // Check the emitted project so generation cannot silently drop a reviewed image digest.
+  const dockerfile = await readFile(join(target, 'Dockerfile'), 'utf8');
+  const stages = dockerfile.split(/\r?\n/u).filter(line => /^\s*FROM\s/iu.test(line));
+  expect(stages.length).toBeGreaterThan(0);
+  for (const stage of stages) expect(stage).toMatch(/^FROM node:[\w.-]+@sha256:[0-9a-f]{64}(?: AS [\w.-]+)?$/u);
   expect((await readProject(join(target, 'mayura.project.json'))).definitions).toContainEqual({ kind: 'agent', id: 'notebook.assistant', version: '1', source: 'server/application.mjs' });
   const manifest = JSON.parse(await readFile(join(target, 'package.json'), 'utf8'));
   const version = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version;
