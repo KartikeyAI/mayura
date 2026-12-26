@@ -7,6 +7,8 @@ All notable changes to Mayura are recorded here. The format follows Keep a Chang
 - Restore Stagehand 3.7.5 and CodeSandbox SDK 2.4.2 to the blocking dependency audit. Follow the
   [Stagehand](docs/integrations/browser-stagehand.md#install) and [CodeSandbox](docs/integrations/sandbox-codesandbox.md#install)
   consumer overrides. Update Hono to 4.13.28 for the Node server, container and starter.
+- Refresh the framework starter, inspector build and test toolchains. Existing generated applications
+  need to update their own dependency manifests and lockfiles.
 
 ## [1.5.0] - 2026-12-25
 

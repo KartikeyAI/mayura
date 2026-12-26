@@ -12,7 +12,7 @@
     "@mayurajs/ui": "workspace:*",
     "better-sqlite3": "13.0.3",
     "mayura": "workspace:*",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
