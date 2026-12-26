@@ -85,7 +85,7 @@ export function documentSql(raw: RawDocuments) {
   return async (sql: string, values: readonly unknown[] = []): Promise<readonly Row[]> => {
     const text = sql.replace(/\s+/g, ' ').trim(); const parameters = [...values];
     const table = (name: string) => { const found = tables[name]; if (!found) throw new Error(`The document test view has no table ${name}.`); return found; };
-    let match = /^SELECT (.+?) FROM ([a-z_][a-z0-9_]*)(?: WHERE (.+?))?(?: ORDER BY ([^ ]+(?:, ?[^ ]+)*))?(?: LIMIT (\d+))?$/i.exec(text);
+    let match = /^SELECT (.+?) FROM ([a-z_][a-z0-9_]*)(?: WHERE (.+?))?(?: ORDER BY ([a-z0-9_]+(?:, ?[a-z0-9_]+)*))?(?: LIMIT (\d+))?$/i.exec(text);
     if (match) {
       const [, columns, name, clause, order, limit] = match as unknown as [string, string, string, string | undefined, string | undefined, string | undefined];
       const filter = where(clause, parameters);
