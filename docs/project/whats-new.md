@@ -1,11 +1,38 @@
 ---
-title: "What's new in Mayura 1.4"
-description: "Agent Workspace, editable Tailwind components, typed reply cards and read-only AG-UI reconnection."
+title: "What's new in Mayura 1.5"
+description: "Trace a refund from authorization to execution, recover its history after restart and verify an evidence package offline."
 ---
+
+## Mayura 1.5
+
+**Mayura 1.5.0 adds the [Enterprise Governance Toolkit](../guides/enterprise-governance.md).**
+If a customer asks whether an approved refund went through, an approval alone cannot answer that question.
+With the optional `mayura/governance` entry point, you can inspect what the policy allowed, what a person
+approved and what the payment step actually recorded.
+
+- **Recover the history.** Resume collection from durable records after a restart. If the payment outcome
+  is unknown, a later reconciliation adds evidence while preserving the original uncertainty.
+- **Share a scoped record.** Use `mayura governance export` to create a review package for a selected
+  scope and quarter. Reviewers can inspect it without access to the operational database.
+- **Check the evidence offline.** Run `mayura governance verify` to check internal consistency and inspect
+  `gaps.json` for known gaps. Only registered sources are covered. Verification cannot establish completeness
+  or ISO/IEC 42001 compliance.
+
+[Run the local refund example](../guides/enterprise-governance.md#run-the-refund-example) with SQLite and
+a simulated payment gateway. It needs no model credentials and moves no money.
+
+**Upgrade** with `npm install mayura@1.5.0`. Governance is opt-in. If you use `@mayurajs/storage-mongodb`
+or `@mayurajs/storage-mysql`, version 1.4.1 of each includes updated drivers. Other extensions keep their
+own versions. See the [changelog](changelog.md#150) and [publication evidence](../guides/release-readiness.md#v150-publication).
+
+## Mayura 1.4.1
+
+The [Hono starter](../guides/hono.md) persists chat and approvals across Cloudflare Workers requests
+using D1. The framework and its [optional packages](versioning.md) now release independently.
 
 ## Mayura 1.4
 
-Mayura **1.4.0 is available on npm**. The release includes the framework, its optional integrations
+Mayura 1.4.0 shipped the framework, its optional integrations
 and the standalone `@mayurajs/ui` package. See the [changelog](changelog.md) and
 [publication evidence](../guides/release-readiness.md#v140-publication).
 
@@ -23,8 +50,7 @@ and the standalone `@mayurajs/ui` package. See the [changelog](changelog.md) and
   authorizes actions that write.
 
 Run the [Next.js workspace example](../guides/nextjs.md#agent-workspace-example) to try the full flow locally
-without provider credentials. To upgrade a Mayura backend, run `npm install mayura@1.4.0` and upgrade the
-framework integrations your app uses to 1.4.0. The Mayura AG-UI adapter remains experimental.
+without provider credentials. The Mayura AG-UI adapter remains experimental.
 
 ## Mayura 1.3
 
@@ -180,5 +206,5 @@ Datadog, Arize AX and Phoenix, Sentry, Better Stack and PostHog.
 
 ## Upgrading from 1.0
 
-Install the same version of `mayura` and of every `@mayurajs/*` package you use: they are released together. No code
-or storage changes are needed. See [Versioning](versioning.md) for what each release promises.
+Before 1.4.1, the framework and extensions shipped together. For current releases, check the
+[versioning policy](versioning.md) and install compatible versions of the extensions you use.
