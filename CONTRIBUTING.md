@@ -39,6 +39,13 @@ to the documentation shipped with the npm package run the full matrix. Website c
 
 Generated dependency/build files are produced by their tools. Source edits require review. Security-sensitive changes should be isolated and described without including live secrets or exploitable private data.
 
+[CODEOWNERS](.github/CODEOWNERS) routes sensitive changes to the maintainer. For changes to trust
+boundaries or publishing, request a reviewer other than the author and record their assessment of
+permissions, failure cases and regression coverage. If the listed owner authored the PR, request a
+second qualified reviewer directly. A review request alone does not establish independent approval.
+Follow [GOVERNANCE.md](GOVERNANCE.md) for release review. Report suspected vulnerabilities through
+[SECURITY.md](SECURITY.md) before opening a public issue or pull request.
+
 ## Documentation
 
 `docs/` is the public documentation: it becomes the documentation site and ships inside the npm package, so coding agents can read it offline. Each page starts with `title` and `description` frontmatter and is listed in `docs/README.md` and `llms.txt`. Import from `mayura` and `mayura/<subpath>` only. `pnpm docs:check` type-checks every TypeScript snippet against the built entry points (snippets may leave names such as `model` undeclared, but everything they import and call must be real), checks every link and heading, and checks that each `mayura <command>` exists.
