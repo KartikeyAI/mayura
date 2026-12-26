@@ -10,7 +10,7 @@ Report suspected issues even if you cannot reproduce them on the latest release.
 
 ## Report privately
 
-Use [GitHub private vulnerability reporting](https://github.com/mayurajs/mayura/security/advisories/new).
+Use [GitHub's private vulnerability-reporting facility](https://github.com/mayurajs/mayura/security/advisories/new).
 If GitHub is unavailable, email dev@rokad.co with "Mayura security" in the subject. Start with a short
 description and arrange a private exchange before sharing sensitive details. Never file a public issue or
 PR for an undisclosed vulnerability. Do not send live credentials, customer records or unredacted logs.
