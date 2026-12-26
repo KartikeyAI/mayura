@@ -32,7 +32,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     try { needs = JSON.parse(process.env.MAYURA_QUALIFICATION_NEEDS ?? ''); }
     catch { throw new Error('Invalid qualification results JSON.'); }
     const scope = assertQualification(needs);
-    console.log(scope === 'website' ? 'Website-only qualification passed.' : 'Full framework qualification passed.');
+    console.log(scope === 'website' ? 'Site or documentation qualification passed.' : 'Full framework qualification passed.');
   } catch (error) {
     // Never echo needs.outputs: those may contain private data in a future workflow.
     console.error(error.message); process.exitCode = 1;

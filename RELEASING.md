@@ -95,7 +95,7 @@ explicit dist-tag permission. [npm dist-tag permission](https://docs.npmjs.com/t
    Commit the updated package version and the plan under `release-plans/`. Include any core version references and
    changelog changes generated for a core bump. Merge the topic PR into `dev` through the Qualification gate and wait
    for push qualification on `dev`. Open a promotion PR from `dev` to `main`, wait for its checks and squash merge.
-   The exact `main` commit must pass the full matrix before the rehearsal and publication. If a website-only push
+   The exact `main` commit must pass the full matrix before the rehearsal and publication. If a site or documentation push
    moved `main` after qualification, dispatch **Mayura qualification** on the current `main` commit to run the full matrix.
 2. Open **Actions → Mayura release → Run workflow** on `main`. Select `package_set=changed`, enter the plan filename
    without `.json`, and keep `dry_run=true`. The rehearsal checks the full inventory and installs the staged archives
@@ -120,13 +120,15 @@ The explicit `all` and `prerelease-22` inputs are legacy coordinated modes. Use 
 ## Qualification layout
 
 Pull requests into `dev` or `main` and pushes to either branch classify the exact change with Git. Updates confined
-to `site/` run the website typecheck, build, link checks and secret scan. Changes to `site/content/` or `site/snippets/`
-also type-check documentation examples against the workspace API. GitHub Pages deploys website inputs from `main`.
+to `site/`, `docs/`, `doc/` and the generated root `llms.txt`, in any combination, run the website typecheck,
+build, link checks and secret scan. Documentation, index, `site/content/` and `site/snippets/` changes also
+run `pnpm build` and `pnpm docs:check` to validate the public docs and examples against the workspace API.
+Mayura publishes documentation from `docs/`. GitHub Pages deploys website inputs from `main`.
 The website checks also cover a verified history sync with an identical source tree.
 
-Framework changes, mixed changes, merge-queue groups and manual dispatches run the full framework matrix. Changes
-to `docs/` also run the full matrix because those docs ship with `mayura`. An unavailable or ambiguous Git comparison
-defaults to full qualification. Merge feature and fix branches through `dev` and promote through `main`.
+Any change outside those paths, including a move across that boundary, requires the full framework matrix
+regardless of branch name. Merge-queue groups, manual dispatches and an unavailable or ambiguous Git comparison
+also require full qualification. Merge feature and fix branches through `dev` and promote through `main`.
 
 - Shared checks run once on Linux: secrets, inspector build, CI tooling, provider dry run, API and version reports,
   facade consistency, documentation and the SBOM/license policy.
@@ -143,7 +145,7 @@ defaults to full qualification. Merge feature and fix branches through `dev` and
 
 The stable required check is **Qualification gate**. It verifies that website checks passed when required and that
 all seven framework groups have the expected result for the selected scope. Full framework runs require every group to
-pass. Website-only runs require every framework group to be skipped. Both `main` and `dev` use this gate for PRs.
+pass. Site and documentation runs require every framework group to be skipped. Both `main` and `dev` use this gate for PRs.
 Publication requires a successful full **Mayura qualification** push or manual run on the exact current `main` commit,
 with successful framework jobs and the aggregate gate.
 

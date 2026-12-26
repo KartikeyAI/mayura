@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { classifyChangedPaths, classifyCiScope } from './ci-scope.mjs';
 
 const website = { scope: 'website', website: true, website_docs: false };
+const documentation = { ...website, website_docs: true };
 const full = { scope: 'full', website: false, website_docs: false };
 const fullWithWebsite = { ...full, website: true };
 
@@ -38,18 +39,25 @@ function repository(t) {
 
 const push = (before, after) => ({ ref: 'refs/heads/dev', before, after, created: false, deleted: false, forced: false });
 
-test('only the standalone website may use the fast path', () => {
+test('the standalone site and documentation share the fast path', () => {
   assert.deepEqual(classifyChangedPaths(['site/src/a component.tsx']), website);
   assert.deepEqual(classifyChangedPaths(['site/content/guides/new.md']), { ...website, website_docs: true });
   assert.deepEqual(classifyChangedPaths(['site/src/x.tsx', 'site/snippets/agent.ts']), { ...website, website_docs: true });
   assert.deepEqual(classifyChangedPaths(['packages/core/src/index.ts']), full);
-  for (const path of ['docs/guides/agents.md', 'extensions/ui/src/index.ts', 'packages/cli/ui/example.tsx',
+  for (const path of ['extensions/ui/src/index.ts', 'packages/cli/ui/example.tsx',
     'scripts/docs-index.mjs', 'scripts/ui-registry.mjs', 'package.json', 'LICENSE', 'NOTICE',
     '.github/workflows/site.yml', '.github/actions/check-site/action.yml']) {
     assert.deepEqual(classifyChangedPaths([path]), fullWithWebsite, path);
   }
-  assert.deepEqual(classifyChangedPaths(['site/content/guides/new.md', 'docs/guides/agents.md']),
-    { ...fullWithWebsite, website_docs: true });
+  for (const path of ['docs/guides/usage.md', 'doc/intro.md', 'llms.txt']) {
+    assert.deepEqual(classifyChangedPaths([path]), documentation);
+    assert.deepEqual(classifyChangedPaths(['site/src/home.tsx', path]), documentation);
+    assert.deepEqual(classifyChangedPaths([path, 'packages/runtime.ts']), { ...fullWithWebsite, website_docs: true });
+  }
+  for (const path of ['docs-copy/example.md', 'docx/intro.md', 'llms.txt.bak', 'packages/docs/index.ts',
+    'scripts/docs-index.mjs', '.github/workflows/ci.yml', 'release-plans/docs.json', 'pnpm-lock.yaml']) {
+    assert.equal(classifyChangedPaths(['docs/README.md', path]).scope, 'full', path);
+  }
   assert.deepEqual(classifyChangedPaths(['site-copy/example.md']), full);
   assert.deepEqual(classifyChangedPaths(['\uFEFFsite/content/guides/new.md']), full);
   assert.deepEqual(classifyChangedPaths([]), website);
@@ -74,6 +82,26 @@ test('push classification includes every commit in the exact push range', t => {
   assert.deepEqual(classify(push('a'.repeat(40), head)), fullWithWebsite);
   assert.deepEqual(classify({ ...push(framework, head), ref: 'refs/tags/v1.4.2' }), fullWithWebsite);
   assert.deepEqual(classifyCiScope('push', push(framework, head), { cwd, expectedHead: initial }), fullWithWebsite);
+});
+
+test('docs, their generated index and the roadmap use documentation checks on PRs and pushes', t => {
+  const { cwd, git, write, commit, initial } = repository(t);
+  git('switch', '-c', 'docs/update');
+  write('docs/README.md', 'Overview\n');
+  write('docs/project/whats-new.md', 'What changed\n');
+  write('llms.txt', 'Index\n');
+  write('site/src/routes/roadmap/index.tsx', 'export {};\n');
+  const topic = commit('Update release documentation');
+  git('switch', 'main');
+  git('merge', '--no-ff', '--no-edit', 'docs/update');
+  const head = git('rev-parse', 'HEAD');
+  const event = { pull_request: { base: { ref: 'dev', sha: initial }, head: { sha: topic } } };
+  assert.deepEqual(classifyCiScope('pull_request', event, { cwd, expectedHead: head }), documentation);
+  assert.deepEqual(classifyCiScope('push', push(initial, head), { cwd, expectedHead: head }), documentation);
+  git('mv', 'packages/runtime.ts', 'docs/runtime.ts');
+  const moved = commit('Move a source file into documentation');
+  assert.deepEqual(classifyCiScope('push', push(head, moved), { cwd, expectedHead: moved }),
+    { ...fullWithWebsite, website_docs: true });
 });
 
 test('renaming framework source into the website still runs the framework matrix', t => {
