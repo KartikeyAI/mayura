@@ -15,6 +15,8 @@ for the complete change history.
 - The MongoDB and MySQL storage adapters update their drivers in separate 1.4.1 patch releases.
 - The repository moved to [mayurajs/mayura](https://github.com/mayurajs/mayura). Existing npm imports stay the same.
 
+[Release highlights](whats-new.md#mayura-15) · [Validation results](../guides/release-readiness.md#v150-publication)
+
 ## 1.4.1
 
 - The [Hono Cloudflare Workers starter](../guides/hono.md) gives each invocation its own agent server and
