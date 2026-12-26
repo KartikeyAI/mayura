@@ -24,7 +24,9 @@ test('the gate covers every qualification job group in the workflow', () => {
   const website = jobs.split(/^  website:$/mu)[1].split(/^  [a-z][a-z0-9_-]*:$/mu)[0];
   assert.match(website, /^    if: needs\.scope\.outputs\.website == 'true'$/mu);
   assert.match(website, /uses: \.\/\.github\/actions\/check-site/u);
-  assert.match(website, /run: pnpm build && pnpm docs:check/u);
+  assert.match(website, /run: node scripts\/secret-scan\.mjs/u);
+  assert.match(website, /if: needs\.scope\.outputs\.scope == 'website' && needs\.scope\.outputs\.website_docs == 'true'\s+run: pnpm install --frozen-lockfile --ignore-scripts/u);
+  assert.match(website, /if: needs\.scope\.outputs\.scope == 'website' && needs\.scope\.outputs\.website_docs == 'true'\s+run: pnpm build && pnpm docs:check/u);
   const gate = jobs.split(/^  qualification:\s*$/mu)[1];
   assert.match(gate, /^    name: Qualification gate$/mu);
   assert.match(gate, /if: \$\{\{ always\(\) \}\}/u);
@@ -51,6 +53,7 @@ test('full qualification requires every framework lane and any triggered website
 test('website qualification requires a successful website job and explicitly skipped framework lanes', () => {
   const website = () => results({ scope: 'website', website: 'true' });
   assert.equal(assertQualification(website()), 'website');
+  assert.equal(assertQualification(results({ scope: 'website', website: 'true', websiteDocs: 'true' })), 'website');
   for (const result of ['skipped', 'failure', 'cancelled', undefined]) {
     const needs = website(); needs.website.result = result;
     assert.throws(() => assertQualification(needs), /Website checks must report success/u);
