@@ -26,6 +26,22 @@ describe('jwtVerifier', () => {
     expect(() => hmacSecret('short')).toThrow(/32 bytes/u);
   });
 
+  it('checks actual WebCrypto parameters for every verification key source', async () => {
+    const rsa = (await crypto.subtle.generateKey({
+      name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 1024,
+      publicExponent: new Uint8Array([1, 0, 1]),
+    }, false, ['sign', 'verify'])).publicKey;
+    const ec = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-384' }, false, ['sign', 'verify'])).publicKey;
+    const hmac = (length: number, hash: string) => crypto.subtle.importKey('raw', new Uint8Array(length), { name: 'HMAC', hash }, false, ['verify']);
+    const rejected: [JwtAlgorithm, CryptoKey][] = [
+      ['RS256', rsa], ['ES256', ec], ['HS256', await hmac(16, 'SHA-256')], ['HS256', await hmac(32, 'SHA-384')],
+    ];
+    for (const [alg, key] of rejected) {
+      const verifier = jwtVerifier({ issuer: 'issuer', audience: 'api', algorithms: [alg], keys: { key: async () => key } });
+      expect(await verifier.verify(forge({ alg }, { iss: 'issuer', aud: 'api' }))).toEqual({ ok: false, reason: 'key' });
+    }
+  });
+
   for (const algorithm of signAlgorithms) {
     it(`verifies ${algorithm} tokens signed by the issuer, and nothing tampered with`, async () => {
       const issuer = await testIssuer({ algorithm });

@@ -16,15 +16,38 @@ CodeSandbox SDK, `@codesandbox/sdk`, which you install yourself, and runs on Nod
 **CodeSandbox VMs reach the internet**, and this provider has no way to stop them, so it only makes sandboxes with the
 network `'all'`.
 
-**Production qualification is withheld.** The supported CodeSandbox SDK still resolves high-severity
-dependency advisories. Restrict use to isolated development environments until a clean supported dependency
-profile is verified.
-
 ## Install
 
-```bash
-npm install mayura @mayurajs/sandbox-codesandbox @codesandbox/sdk
+Use this audited npm profile on Node 24. Merge the overrides into your application's root `package.json`
+before installation. Mayura's workspace overrides do not propagate to consumers. The Hono pin is for
+`mayura@1.5.0` only. Remove that override when upgrading to a release with patched Hono.
+
+```json
+{
+  "overrides": {
+    "@codesandbox/sdk": {
+      "@sentry/node": "10.78.2",
+      "map-canvas": { "xml2js": "0.6.2" },
+      "semver": "7.8.6",
+      "js-yaml": "4.3.3",
+      "lodash": "4.18.1",
+      "cross-spawn": "7.1.2"
+    },
+    "mayura": { "hono": "4.13.28" }
+  }
+}
 ```
+
+```bash
+npm install --save-exact mayura@1.5.0 @mayurajs/sandbox-codesandbox @codesandbox/sdk@2.4.2
+npm audit --omit=dev
+```
+
+Commit the resulting lockfile and use `npm ci` in deployment. Recheck after dependency changes.
+The overrides cover the SDK library, including its optional telemetry tree. The bundled vendor CLI is outside
+this review. Avoid invoking it.
+Verify your provider in isolation before deployment. The dependency audit and offline SDK checks do
+not certify live service behavior or other dependency resolutions.
 
 The SDK (`@codesandbox/sdk` 2.4.2 or a later 2.x) is an optional peer, loaded the first time a sandbox is created. It
 brings its command line's dependencies, some of which declare no licence, so Mayura does not install it for you.

@@ -1,0 +1,26 @@
+# Request review for authority boundaries and the files controlling distribution.
+# Ownership grants no repository permissions. Required approvals are configured in GitHub.
+# Replace individual routing with a team when independent maintainers are appointed.
+/.github/                  @rokaddev
+/SECURITY.md               @rokaddev
+/GOVERNANCE.md             @rokaddev
+/RELEASING.md              @rokaddev
+/packages/core/            @rokaddev
+/packages/auth/            @rokaddev
+/packages/ag-ui/           @rokaddev
+/packages/threads/         @rokaddev
+/packages/runtime/         @rokaddev
+/packages/server/          @rokaddev
+/packages/tools/           @rokaddev
+/packages/workflows/       @rokaddev
+/packages/governance/      @rokaddev
+/packages/code-mode/       @rokaddev
+/packages/sandbox*/        @rokaddev
+/extensions/auth*/         @rokaddev
+/extensions/sandbox*/      @rokaddev
+/scripts/                  @rokaddev
+/release-plans/            @rokaddev
+/compatibility/production-audit.json @rokaddev
+/package.json              @rokaddev
+/pnpm-lock.yaml            @rokaddev
+/pnpm-workspace.yaml       @rokaddev

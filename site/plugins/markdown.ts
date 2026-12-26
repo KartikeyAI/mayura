@@ -3,6 +3,7 @@
 // anchors scripts/docs-check.mjs verifies), so a `page.md#section` link works in the repository and on the site.
 import { dirname, relative, resolve, sep } from 'node:path';
 import { Marked, type Tokens } from 'marked';
+import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { createHighlighter, type Highlighter } from 'shiki';
 
 export interface Heading { id: string; depth: 2 | 3; html: string; text: string }
@@ -106,10 +107,21 @@ export async function renderMarkdown(markdown: string, source: string, base: str
   return { html, headings };
 }
 
-const entities: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
-/** Plain text of an inline HTML fragment, for search. */
+/** Extract search text from the parsed fragment. The result is text and must never be inserted as HTML. */
 export function textOf(html: string): string {
-  return html.replace(/<[^>]+>/gu, '').replace(/&(?:amp|lt|gt|quot|#39);/gu, entity => entities[entity]!);
+  const parts: string[] = [];
+  const pending: DefaultTreeAdapterMap['childNode'][] = parseFragment(html).childNodes.reverse();
+  while (pending.length) {
+    const node = pending.pop()!;
+    if ('value' in node) parts.push(node.value);
+    if (!('tagName' in node)) continue;
+    if (['script', 'style', 'template'].includes(node.tagName)) continue;
+    const classes = node.attrs.find(attr => attr.name === 'class')?.value.split(/\s+/u);
+    if (classes?.includes('heading-anchor')) continue;
+    if (classes?.includes('code-block')) { parts.push(' '); continue; }
+    for (let i = node.childNodes.length - 1; i >= 0; i--) pending.push(node.childNodes[i]!);
+  }
+  return parts.join('');
 }
 
 export function escapeHtml(text: string): string {

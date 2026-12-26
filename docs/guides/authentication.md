@@ -72,6 +72,11 @@ URLs are accepted (http only on this machine). A key is never taken for an algor
 2048 bits, keys for encryption, keys for another algorithm, and symmetric keys in a JWKS are all refused. `keyFilter` (on `remoteJwks` and `staticKeys`) narrows the keys a token
 may use by its claims, for example to keys bound to its issuer; it can only refuse keys.
 
+The verifier checks the actual WebCrypto key even with a custom `JwtKeySource` or a PEM adapter.
+Supply a verification key with the algorithm's expected hash or curve. RSA requires at least 2048 bits.
+For HMAC, supply a random secret at least as long as the hash output (32, 48 or 64 bytes respectively).
+The verifier enforces a common 32-byte floor. A minimum length cannot establish randomness.
+
 `jwtAuthenticator({ verifier, identity })` is the server callback. It only looks at tokens naming its issuer (so it
 never fetches keys for anyone else's tokens), and turns what `identity` returns into the server's identity:
 
@@ -177,9 +182,9 @@ export const fetchHandler = withBetterAuth(auth, request => server.fetch(request
 - What better-auth returns is checked when it arrives: a session or key in a shape Mayura does not know is refused, and
   an error from better-auth (such as its database being down) makes the server answer that authentication is
   unavailable.
-- With pnpm, if better-auth's types refuse its own apiKey plugin, two copies of `@better-auth/core` were installed:
-  `@better-auth/api-key` 1.7.7 asks for `@better-auth/utils` 0.4.2, which better-auth uses, while pnpm may install a
-  newer one for it. Adding `@better-auth/utils@0.4.2` to your dependencies leaves one copy.
+- With pnpm, check for multiple copies of `@better-auth/core` if the apiKey plugin types disagree.
+  Align `better-auth` and `@better-auth/api-key` and use a compatible shared version of `@better-auth/utils`.
+  Mayura tests 1.7.32 of both packages with `@better-auth/utils@0.5.3`.
 
 ## API keys
 

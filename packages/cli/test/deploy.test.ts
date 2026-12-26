@@ -93,7 +93,8 @@ describe('deploy plans', () => {
     ]);
     const job = plan.steps[2]!.stdin!; const workloads = plan.steps[6]!.stdin!;
     expect(job).toContain('name: support-agent-migrate-v1-4-0-rc'); expect(job).toContain(`image: ${image}`);
-    expect(workloads.match(new RegExp(`image: ${image.replaceAll('.', '\\.')}`, 'gu'))).toHaveLength(2);
+    const images = workloads.split('\n').map(line => line.trim()).filter(line => line.startsWith('image:'));
+    expect(images).toEqual([`image: ${image}`, `image: ${image}`]);
     expect(`${job}${workloads}`).not.toMatch(/mayura-app-image|mayura-release/u);
     // The digest covers what is applied, so an edited manifest is a different plan.
     await writeFile(join(root, 'deploy/kubernetes/server.yaml'), (await readFile(join(root, 'deploy/kubernetes/server.yaml'), 'utf8')).replace('replicas: 2', 'replicas: 3'));

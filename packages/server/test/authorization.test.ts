@@ -47,7 +47,7 @@ async function seed() {
   const threads = createThreads({ store, scope, permissions: { allow: ['thread:read', 'thread:write'] } });
   await threads.create({ id: 'visible', agentId: 'support', title: 'Visible' }); await threads.create({ id: 'secret', agentId: 'support', title: 'Private title' }); return threads;
 }
-const deny = (kind: RbacRule['resource']['kind'], id: string, actions: readonly string[]): RbacRule => ({ id: `deny-${kind}-${id.replace('*', 'all')}`, effect: 'deny', actions, resource: { kind, id } });
+const deny = (kind: RbacRule['resource']['kind'], id: string, actions: readonly string[]): RbacRule => ({ id: `deny-${kind}-${id.replaceAll('*', 'all')}`, effect: 'deny', actions, resource: { kind, id } });
 
 describe('scoped server authorization', () => {
   it('forwards server-owned authorization into runtime execution after HTTP submission admission', async () => {

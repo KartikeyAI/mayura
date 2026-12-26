@@ -12,6 +12,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { format } from 'prettier';
 import type { Plugin } from 'vite';
+import { checkedSlug, pageLoader } from './loaders.ts';
 import { compileUiStyles } from '../../extensions/ui/scripts/build-styles.mjs';
 import { navigation as readNavigation, readPage } from '../../scripts/docs-index.mjs';
 import { uiCatalog } from '../src/lib/ui-catalog.ts';
@@ -59,10 +60,10 @@ function searchSections(page: Page) {
   return page.html.split(/(?=<h[23] id=")/u).map(part => {
     const heading = /^<h[23] id="([^"]+)">([\s\S]*?)<\/h[23]>/u.exec(part);
     const body = heading ? part.slice(heading[0].length) : part;
-    const text = textOf(body.replace(/<div class="code-block">[\s\S]*?<\/pre><\/div>/gu, ' ')).replace(/\s+/gu, ' ').trim();
+    const text = textOf(body).replace(/\s+/gu, ' ').trim();
     return {
       id: heading?.[1] ?? '',
-      title: heading ? textOf(heading[2]!.replace(/<a class="heading-anchor"[^>]*>#<\/a>/u, '')).trim() : page.title,
+      title: heading ? textOf(heading[2]!).trim() : page.title,
       text: heading ? text : `${page.description} ${text}`.trim(),
     };
   }).filter(section => section.id || section.text);
@@ -94,7 +95,7 @@ export function docs({ base }: { base: string }): Plugin {
       }),
     }));
     const slugs = ['README', ...sections.flatMap(section => section.pages.map(entry => entry.slug))];
-    const loaders = slugs.map(slug => `  ${JSON.stringify(slug)}: () => import(${JSON.stringify(PAGE + slug)}),`).join('\n');
+    const loaders = slugs.map(slug => pageLoader('doc', slug)).join('\n');
     return [
       `export const sections = ${JSON.stringify(sections)};`,
       `export const loaders = {\n${loaders}\n};`,
@@ -176,7 +177,7 @@ export function docs({ base }: { base: string }): Plugin {
         return search();
       }
       if (name.startsWith(PAGE)) {
-        const slug = name.slice(PAGE.length);
+        const slug = checkedSlug(name.slice(PAGE.length));
         this.addWatchFile(join(docsRoot, `${slug}.md`));
         return `export default ${JSON.stringify(await page(slug))};`;
       }
