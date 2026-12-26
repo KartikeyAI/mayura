@@ -40,6 +40,25 @@ export const families: Readonly<Record<JwtAlgorithm, Family>> = Object.freeze({
   HS256: hmac(256), HS384: hmac(384), HS512: hmac(512),
 });
 
+/** @internal Apply the same policy to imported JWKs, PEM adapters and caller-supplied WebCrypto keys.
+ * Use the provider's actual key parameters. Serialized lengths and issuer metadata are insufficient.
+ */
+export function acceptsVerificationKey(family: Family, key: CryptoKey): boolean {
+  const algorithm = key.algorithm;
+  if (algorithm.name !== family.import.name || !key.usages.includes('verify')) return false;
+  if (family.kty === 'oct') {
+    const hmac = algorithm as HmacKeyAlgorithm;
+    return key.type === 'secret' && hmac.length >= 256 && hmac.hash.name === (family.import as HmacImportParams).hash;
+  }
+  if (key.type !== 'public') return false;
+  if (family.kty === 'RSA') {
+    const rsa = algorithm as RsaHashedKeyAlgorithm;
+    return rsa.modulusLength >= 2048 && rsa.hash.name === (family.import as RsaHashedImportParams).hash;
+  }
+  if (family.kty === 'EC') return (algorithm as EcKeyAlgorithm).namedCurve === family.curve;
+  return family.kty === 'OKP' && algorithm.name === 'Ed25519';
+}
+
 /** Imports a JWK for `alg`, or undefined when it is not a usable public key for that algorithm. */
 async function importJwk(jwk: Jwk, alg: JwtAlgorithm): Promise<CryptoKey | undefined> {
   const family = families[alg];
@@ -60,7 +79,10 @@ async function importJwk(jwk: Jwk, alg: JwtAlgorithm): Promise<CryptoKey | undef
     if (jwk.crv !== family.curve || typeof jwk.x !== 'string') return undefined;
     material = { kty: 'OKP', crv: family.curve!, x: jwk.x };
   } else return undefined; // A JWKS never supplies an HMAC secret.
-  try { return await crypto.subtle.importKey('jwk', material, family.import, false, ['verify']); }
+  try {
+    const key = await crypto.subtle.importKey('jwk', material, family.import, false, ['verify']);
+    return acceptsVerificationKey(family, key) ? key : undefined;
+  }
   catch { return undefined; }
 }
 

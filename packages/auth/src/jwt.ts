@@ -1,6 +1,6 @@
 import { MayuraError } from '@mayura/core';
 import { fromBase64Url } from '@mayura/core/host';
-import { families, jwtAlgorithms, type JwtAlgorithm, type JwtKeySource } from './keys.js';
+import { acceptsVerificationKey, families, jwtAlgorithms, type JwtAlgorithm, type JwtKeySource } from './keys.js';
 
 export interface JwtHeader { readonly alg: JwtAlgorithm; readonly kid?: string; readonly typ?: string; readonly [name: string]: unknown }
 /** A verified token's claims. */
@@ -105,7 +105,7 @@ export function jwtVerifier(options: JwtVerifierOptions): JwtVerifier {
       if (types && (typeof header['typ'] !== 'string' || !types.has(header['typ'].toLowerCase()))) return refuse('type');
       const family = families[alg as JwtAlgorithm];
       const key = await keys.key({ alg: alg as JwtAlgorithm, ...(typeof header['kid'] === 'string' ? { kid: header['kid'] } : {}) }, { signal: verifyOptions.signal ?? new AbortController().signal, claims });
-      if (!key) return refuse('key');
+      if (!key || !acceptsVerificationKey(family, key)) return refuse('key');
       let valid = false;
       try { valid = await crypto.subtle.verify(family.verify, key, signature as Uint8Array<ArrayBuffer>, new TextEncoder().encode(`${parts[0]}.${parts[1]}`)); } catch { valid = false; }
       if (!valid) return refuse('signature');

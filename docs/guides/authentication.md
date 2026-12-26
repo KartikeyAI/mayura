@@ -72,6 +72,11 @@ URLs are accepted (http only on this machine). A key is never taken for an algor
 2048 bits, keys for encryption, keys for another algorithm, and symmetric keys in a JWKS are all refused. `keyFilter` (on `remoteJwks` and `staticKeys`) narrows the keys a token
 may use by its claims, for example to keys bound to its issuer; it can only refuse keys.
 
+The verifier checks the actual WebCrypto key even with a custom `JwtKeySource` or a PEM adapter.
+Supply a verification key with the algorithm's expected hash or curve. RSA requires at least 2048 bits.
+For HMAC, supply a random secret at least as long as the hash output (32, 48 or 64 bytes respectively).
+The verifier enforces a common 32-byte floor. A minimum length cannot establish randomness.
+
 `jwtAuthenticator({ verifier, identity })` is the server callback. It only looks at tokens naming its issuer (so it
 never fetches keys for anyone else's tokens), and turns what `identity` returns into the server's identity:
 
