@@ -1,7 +1,19 @@
 ---
 title: "Release validation status"
-description: "Mayura 1.4.0 publication evidence, GitHub qualification, registry verification and profile limits."
+description: "Mayura 1.5.0 publication evidence, GitHub qualification, registry verification and profile limits."
 ---
+
+## V1.5.0 publication
+
+All 41 checks passed in the [main qualification run](https://github.com/mayurajs/mayura/actions/runs/51847640045)
+at `79f3fddfc639e106c8d194b6d2c4de98611035c1`. The [release rehearsal](https://github.com/mayurajs/mayura/actions/runs/51855911769)
+and [protected publication](https://github.com/mayurajs/mayura/actions/runs/51856800333) covered
+`mayura@1.5.0`, `@mayurajs/storage-mongodb@1.4.1` and `@mayurajs/storage-mysql@1.4.1`.
+Other extensions retained their independent versions.
+
+The [v1.5.0 release](https://github.com/mayurajs/mayura/releases/tag/v1.5.0) includes the publication
+receipt and software bill of materials. For the limits of the governance evidence itself, see
+[offline format and limits](enterprise-governance.md#offline-format-and-limits).
 
 ## V1.4.0 publication
 

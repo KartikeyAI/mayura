@@ -15,10 +15,9 @@ points you import only when you need them, and other services (more model provid
 hosted sandboxes and browsers, identity providers, observability services and deploy targets) come as optional
 [`@mayurajs/*` packages](reference/integrations.md).
 
-V1.2 adds persistent conversations, exact tool approvals, agent handoffs and fine-grained authorization.
 Start with one of the [six framework notebooks](guides/framework-starters.md), or
-[choose another application starter](guides/choosing-a-starter.md). The
-[release overview](project/whats-new.md) covers the 105 extensions, the qualified RAG profile and experimental AG-UI.
+[choose another application starter](guides/choosing-a-starter.md). To trace a decision through approval
+and execution after a restart, try the [governed refund example](guides/enterprise-governance.md#run-the-refund-example).
 
 ## The building blocks
 
@@ -80,7 +79,7 @@ native dependency (SQLite, PostgreSQL, QuickJS, React) is installed only by proj
 ## Where to go next
 
 - [Quickstart](quickstart.md): a working agent in a few minutes.
-- [What's new in 1.1](project/whats-new.md): what the latest release adds.
+- [What's new in Mayura](project/whats-new.md): release highlights and upgrade notes.
 - [Installation](installation.md): requirements, optional peers and TypeScript settings.
 - [Entry points](reference/entry-points.md): every `mayura/...` import and what it's for.
 - [Integration packages](reference/integrations.md): every `@mayurajs/*` package.
