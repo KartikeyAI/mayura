@@ -26,18 +26,32 @@ the topic branch after merge. Wait for the merged `dev` commit to pass push qual
 the `dev` → `main` release pull request. Main's protected linear history uses squash merges. Merge `main`
 back into `dev` after promotion to record the released commit as an ancestor of the next development cycle.
 
-Changes confined to `site/` use the website checks under the same Qualification gate. Framework changes and changes
-to the documentation shipped with the npm package run the full matrix. Website changes deploy from `main`.
+Changes confined to `site/`, `docs/`, `doc/` and the generated `llms.txt` use website checks under the same
+Qualification gate. Documentation samples also run through the workspace type-checker. Framework changes
+run the full matrix. Website changes deploy from `main`.
 
 1. Open an issue or proposal before substantial public API, persistence, authority or security-boundary work.
 2. Define public contracts and security invariants before changing behavior.
-3. Add regression coverage, including denied paths, cancellation, cost and failure recovery where relevant.
+3. Every major new feature must include automated tests in the same change. Every bug fix must include a
+   regression test or identify an existing test that reproduces it. Describe the failure, the assertion that
+   catches it and the test command in the PR. Include denied paths, cancellation, cost and recovery where relevant.
 4. Keep public exports small and documented. No mandatory provider, native storage, server or UI dependency in the basic SDK. A change to the public API updates `compatibility/api-report.json` (`pnpm api:report`).
 5. Run tests against emitted and packed artifacts; passing monorepo imports alone is insufficient.
 6. Update the documentation in `docs/` (see below) and add a `CHANGELOG.md` entry under Unreleased.
 7. Write [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` …) and use the reviewed changes to choose the appropriate package versions. See [RELEASING.md](RELEASING.md).
 
 Generated dependency/build files are produced by their tools. Source edits require review. Security-sensitive changes should be isolated and described without including live secrets or exploitable private data.
+
+## TypeScript and JavaScript style
+
+Follow [EditorConfig](.editorconfig) and the [strict TypeScript settings](tsconfig.base.json). Use UTF-8
+without a byte order mark, LF endings, a final newline, no trailing whitespace and two spaces per indentation
+level. Align block comment stars one space after the opening slash. Run `pnpm style:check` after staging new
+files. Both CI scopes check tracked JS and TS files, including JSX and TSX. Keep the strict compiler checks
+enabled. Justify any necessary local exception next to the code for review.
+
+Run `pnpm test:coverage` for the full Vitest source measurement. See the
+[Silver assessment](security/openssf-silver.md) for scope, thresholds and the release review checklist.
 
 [CODEOWNERS](.github/CODEOWNERS) routes sensitive changes to the maintainer. For changes to trust
 boundaries or publishing, request a reviewer other than the author and record their assessment of

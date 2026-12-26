@@ -33,6 +33,7 @@ identifiers in release notes when shipping fixes.
 ## Security boundaries
 
 The [security model](docs/project/security.md) describes what Mayura protects. Mayura has not had an independent security audit.
+The [assurance case](security/assurance-case.md) connects the trust boundaries to automated tests and operator duties.
 
 In-process tools, schemas, guards and model adapters are trusted application code. Permission declarations
 cannot prevent a malicious callback from importing host APIs. Cancellation is cooperative. Code Mode runs
