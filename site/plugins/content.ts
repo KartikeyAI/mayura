@@ -8,6 +8,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
+import { checkedSlug, pageLoader } from './loaders.ts';
 import { readPage } from '../../scripts/docs-index.mjs';
 import { contentRoot, renderMarkdown, type Heading } from './markdown.ts';
 
@@ -59,7 +60,7 @@ export function content({ base }: { base: string }): Plugin {
     const sections = Object.fromEntries(SECTIONS.map(section => [section,
       slugs(section).map(slug => read(section, slug).summary).sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))]));
     const loaders = SECTIONS.flatMap(section => slugs(section).map(slug =>
-      `  ${JSON.stringify(`${section}/${slug}`)}: () => import(${JSON.stringify(`${ARTICLE}${section}/${slug}`)}),`)).join('\n');
+      pageLoader('article', `${section}/${slug}`))).join('\n');
     return `export const articles = ${JSON.stringify(sections)};\nexport const loaders = {\n${loaders}\n};`;
   };
 
@@ -72,7 +73,8 @@ export function content({ base }: { base: string }): Plugin {
         return index();
       }
       if (id.startsWith(`\0${ARTICLE}`)) {
-        const [section = '', slug = ''] = id.slice(ARTICLE.length + 1).split('/');
+        const [section = '', slug = '', extra] = checkedSlug(id.slice(ARTICLE.length + 1)).split('/');
+        if (!SECTIONS.some(value => value === section) || !slug || extra) throw new Error('Invalid article path');
         this.addWatchFile(join(contentRoot, section, `${slug}.md`));
         return `export default ${JSON.stringify(await article(section, slug))};`;
       }
