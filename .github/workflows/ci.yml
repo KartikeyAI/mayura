@@ -48,6 +48,9 @@ jobs:
       - name: Scan website changes for secrets
         if: needs.scope.outputs.scope == 'website'
         run: node scripts/secret-scan.mjs
+      - name: Check source style without installing the workspace
+        if: needs.scope.outputs.scope == 'website'
+        run: node scripts/source-style.mjs
       # The site build renders these code samples as text. Type-check them against the workspace API.
       - name: Install workspace dependencies for documentation snippets
         if: needs.scope.outputs.scope == 'website' && needs.scope.outputs.website_docs == 'true'
@@ -72,6 +75,7 @@ jobs:
         with:
           node-version: 24.14.1
       - run: node scripts/ci-step.mjs -- node scripts/secret-scan.mjs
+      - run: node scripts/ci-step.mjs -- pnpm style:check
       - run: node scripts/ci-step.mjs -- pnpm audit:production
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -81,7 +85,7 @@ jobs:
       - run: node scripts/ci-step.mjs -- pnpm --filter mayura-nextjs-workspace-example build
       - run: node scripts/ci-step.mjs -- pnpm --filter mayura-nextjs-workspace-example test
       - run: node scripts/ci-step.mjs -- pnpm console:check
-      - run: node scripts/ci-step.mjs -- node --test scripts/ci-shards.test.mjs scripts/ci-scope.test.mjs scripts/ci-qualification.test.mjs scripts/publish-prerelease.test.mjs scripts/release-publisher.test.mjs scripts/package-release-plan.test.mjs scripts/production-audit.test.mjs
+      - run: node scripts/ci-step.mjs -- node --test scripts/ci-shards.test.mjs scripts/ci-scope.test.mjs scripts/ci-qualification.test.mjs scripts/publish-prerelease.test.mjs scripts/release-publisher.test.mjs scripts/package-release-plan.test.mjs scripts/production-audit.test.mjs scripts/source-style.test.mjs scripts/check-coverage.test.mjs
       - run: node scripts/ci-step.mjs -- node scripts/provider-live-check.mjs --dry-run
       - run: node scripts/ci-step.mjs -- pnpm api:report
       - run: node scripts/ci-step.mjs -- node scripts/version.mjs check

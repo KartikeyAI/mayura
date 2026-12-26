@@ -3,6 +3,21 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { assertQualification, QUALIFICATION_LANES } from './ci-qualification.mjs';
+import { parse } from 'yaml';
+
+test('source style covers both scopes while coverage instrumentation stays opt-in', () => {
+  const workflow = name => parse(readFileSync(new URL('../.github/workflows/' + name + '.yml', import.meta.url), 'utf8'));
+  const { jobs } = workflow('ci');
+  assert.ok(jobs.checks.steps.some(step => step.run?.includes('pnpm style:check')));
+  assert.ok(jobs.website.steps.some(step => step.run === 'node scripts/source-style.mjs'
+    && step.if === "needs.scope.outputs.scope == 'website'"));
+  assert.ok(jobs.tests.steps.every(step => !/--coverage|test:coverage/u.test(step.run ?? '')));
+  const manual = workflow('coverage');
+  assert.deepEqual(Object.keys(manual.on), ['workflow_dispatch']);
+  assert.deepEqual(manual.permissions, { contents: 'read' });
+  assert.deepEqual(manual.jobs.coverage.steps.filter(step => step.run).map(step => step.run),
+    ['pnpm test:coverage', 'node scripts/check-coverage.mjs --silver']);
+});
 
 const results = ({ scope = 'full', website = 'false', websiteDocs = 'false' } = {}) => ({
   scope: { result: 'success', outputs: { scope, website, website_docs: websiteDocs } },

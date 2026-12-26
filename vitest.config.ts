@@ -10,6 +10,13 @@ export default defineConfig({
     // Keep fsync-heavy retention, process-kill and short-lease fixtures from
     // competing with too many independent suites. In-test worker races are unchanged.
     maxWorkers: 2,
+    // Explicit globs count untouched modules. Do not add instrumentation to ordinary matrix runs.
+    coverage: {
+      provider: 'v8',
+      include: ['{packages,extensions}/*/src/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],
+      reporter: ['text-summary', 'json-summary'],
+      reportOnFailure: true,
+    },
     testTimeout: slowRunner ? 30_000 : 10_000,
     hookTimeout: slowRunner ? 45_000 : 15_000,
     projects: [
