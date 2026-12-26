@@ -24,7 +24,8 @@ describe('operator console assets', () => {
     expect(Object.keys(INSPECTOR_ASSETS).sort()).toEqual(['/inspector', '/inspector/app.css', '/inspector/app.js']);
     const html = INSPECTOR_ASSETS['/inspector']!.body;
     expect(html).toContain('src="/inspector/app.js"'); expect(html).toContain('href="/inspector/app.css"');
-    expect(html.replace(/<script[^>]*\bsrc="[^"]*"[^>]*><\/script>/g, '')).not.toMatch(/<script/i);
+    expect(html.match(/<script/gi)).toHaveLength(1);
+    expect(html).toContain('<script type="module" crossorigin src="/inspector/app.js"></script>');
     expect(html).not.toMatch(/https?:\/\//);
     const script = INSPECTOR_ASSETS['/inspector/app.js']!.body;
     expect(/localStorage|sessionStorage|document\.cookie/.test(script)).toBe(false);

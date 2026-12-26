@@ -39,7 +39,7 @@ export function mongoSql(uri: string, database: string) {
     const client = new MongoClient(uri);
     try {
       const db = client.db(database);
-      let match = /^SELECT (.+?) FROM ([a-z_][a-z0-9_]*)(?: WHERE (.+?))?(?: ORDER BY ([^ ]+(?:, ?[^ ]+)*))?(?: LIMIT (\d+))?$/i.exec(text);
+      let match = /^SELECT (.+?) FROM ([a-z_][a-z0-9_]*)(?: WHERE (.+?))?(?: ORDER BY ([a-z0-9_]+(?:, ?[a-z0-9_]+)*))?(?: LIMIT (\d+))?$/i.exec(text);
       if (match) {
         const [, columns, table, clause, order, limit] = match as unknown as [string, string, string, string | undefined, string | undefined, string | undefined];
         let cursor = db.collection(table).find(where(table, clause, parameters));
