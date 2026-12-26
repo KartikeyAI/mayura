@@ -4,19 +4,24 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const fallback = Object.freeze({ scope: 'full', website: true, website_docs: false });
-const websiteDirectories = ['site/', 'docs/', 'extensions/ui/', 'packages/cli/ui/', '.github/actions/check-site/'];
+const websiteDirectories = ['site/', 'extensions/ui/', 'packages/cli/ui/', '.github/actions/check-site/'];
 const websiteFiles = new Set(['package.json', 'LICENSE', 'NOTICE', 'scripts/docs-index.mjs', 'scripts/ui-registry.mjs',
   '.github/workflows/site.yml']);
 const qualificationBranches = new Set(['main', 'dev']);
 const commitId = value => typeof value === 'string' && /^[a-f0-9]{40}$/u.test(value) && !/^0+$/u.test(value);
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-/** A verified diff can skip the matrix when it affects only the site or the commit history. */
+// Match repository paths, never branch names. The generated index travels with docs/README.md.
+const isDocumentation = path => path.startsWith('docs/') || path.startsWith('doc/') || path === 'llms.txt';
+
+/** Only verified site, documentation and tree-identical changes can skip the package matrix. */
 export function classifyChangedPaths(paths) {
+  const docs = paths.some(isDocumentation);
+  const websiteOnly = paths.every(path => path.startsWith('site/') || isDocumentation(path));
   return {
-    scope: paths.every(path => path.startsWith('site/')) ? 'website' : 'full',
-    website: paths.length === 0 || paths.some(path => websiteFiles.has(path) || websiteDirectories.some(directory => path.startsWith(directory))),
-    website_docs: paths.some(path => path.startsWith('site/content/') || path.startsWith('site/snippets/')),
+    scope: websiteOnly ? 'website' : 'full',
+    website: websiteOnly || docs || paths.some(path => websiteFiles.has(path) || websiteDirectories.some(directory => path.startsWith(directory))),
+    website_docs: docs || paths.some(path => path.startsWith('site/content/') || path.startsWith('site/snippets/')),
   };
 }
 
@@ -48,7 +53,7 @@ export function classifyCiScope(eventName, event, { cwd, expectedHead } = {}) {
     if (head !== expectedHead) return fallback;
     const base = checkedBase(git, eventName, event, head);
     if (!base) return fallback;
-    // Treat moves as a deletion and an addition so a move across the site boundary counts both paths.
+    // Count both paths when moving files across the site or documentation boundary.
     const changed = decoder.decode(git('diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--no-textconv',
       '--ignore-submodules=none', base, head, '--'));
     if (changed === '') return classifyChangedPaths([]);
