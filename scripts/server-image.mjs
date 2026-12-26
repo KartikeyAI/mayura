@@ -29,7 +29,7 @@ const postgresImage = readFileSync(join(workspace, 'compose.test.yaml'), 'utf8')
 const roots = [['mayura', join(workspace, 'packages', 'cli')], ['pg', join(workspace, 'packages', 'storage-postgres')]];
 // Reviewed third-party closure: exact versions, no lifecycle scripts. Changes require a dependency review.
 const external = {
-  hono: '4.13.20', '@hono/node-server': '2.1.11',
+  hono: '4.13.28', '@hono/node-server': '2.1.11',
   // Schemas: `z` from the root import. MIT, no dependencies and no install scripts.
   zod: '4.6.7',
   // The CLI's interactive prompts (loaded only by `mayura init` in a terminal), all MIT with no install scripts.

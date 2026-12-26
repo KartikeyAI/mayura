@@ -177,9 +177,9 @@ export const fetchHandler = withBetterAuth(auth, request => server.fetch(request
 - What better-auth returns is checked when it arrives: a session or key in a shape Mayura does not know is refused, and
   an error from better-auth (such as its database being down) makes the server answer that authentication is
   unavailable.
-- With pnpm, if better-auth's types refuse its own apiKey plugin, two copies of `@better-auth/core` were installed:
-  `@better-auth/api-key` 1.7.7 asks for `@better-auth/utils` 0.4.2, which better-auth uses, while pnpm may install a
-  newer one for it. Adding `@better-auth/utils@0.4.2` to your dependencies leaves one copy.
+- With pnpm, check for multiple copies of `@better-auth/core` if the apiKey plugin types disagree.
+  Align `better-auth` and `@better-auth/api-key` and use a compatible shared version of `@better-auth/utils`.
+  Mayura tests 1.7.32 of both packages with `@better-auth/utils@0.5.3`.
 
 ## API keys
 

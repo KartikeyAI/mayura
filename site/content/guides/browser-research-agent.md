@@ -190,8 +190,8 @@ yourself and look for the quote.
 
 ## 6. Stagehand tools, if you want them
 
-The supported Stagehand SDK profile currently has unresolved dependency advisories. Use this section only in an
-isolated development environment.
+Apply the [Stagehand dependency overrides](../../../docs/integrations/browser-stagehand.md#install) first.
+Verify your model and browser in an isolated environment.
 
 Reading pages as outlines works well for documentation. For pages where finding the right element is the hard part,
 [`@mayurajs/browser-stagehand`](../../../docs/integrations/browser-stagehand.md) adds Stagehand 3's natural-language
